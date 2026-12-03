@@ -16,12 +16,14 @@ using Content.Shared.FixedPoint;
 using Content.Shared.Interaction;
 using Content.Shared.Inventory;
 using Content.Shared.Inventory.Events;
+using Content.Shared.Medical;
 using Content.Shared.Mobs.Systems;
 using Content.Shared.Movement.Components;
 using Content.Shared.Standing;
 using Content.Shared.Stunnable;
 using Content.Shared.Verbs;
 using Content.Shared._Sich.SmartGun.Harness;
+using Robust.Shared.Audio.Components;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Localization;
 using Robust.Shared.Map;
@@ -274,11 +276,25 @@ public sealed class SmartHarnessTest : InteractionTest
         var harness = ToServer(await SpawnTarget("SichArmorReinforcedSmartHarness"));
         var slots = SEntMan.System<ItemSlotsSystem>();
         var equipment = SEntMan.GetComponent<SichPoweredHarnessComponent>(harness);
+        int LaunchSounds()
+        {
+            var count = 0;
+            var query = SEntMan.AllEntityQueryEnumerator<AudioComponent, TransformComponent>();
+            while (query.MoveNext(out var audio, out var xform))
+            {
+                if (xform.ParentUid == SPlayer && audio.FileName == "/Audio/Weapons/Guns/Gunshots/grenade_launcher.ogg")
+                    count++;
+            }
+            return count;
+        }
+
         void Fire(bool expected)
         {
+            var before = LaunchSounds();
             var action = new SichHarnessSalvoEvent { Performer = SPlayer };
             SEntMan.EventBus.RaiseLocalEvent(harness, action);
             Assert.That(action.Handled, Is.EqualTo(expected));
+            Assert.That(LaunchSounds() - before, Is.EqualTo(expected ? 1 : 0));
         }
 
         HashSet<Vector2i> SmokeTiles(string prototype)
@@ -386,6 +402,17 @@ public sealed class SmartHarnessTest : InteractionTest
         Assert.That(epi!.Volume, Is.EqualTo(FixedPoint2.New(180)));
         await Server.WaitAssertion(() => Assert.That(slots.TryInsert(harness, "cell_slot", cell!.Value, null)));
         await RunSeconds(2);
+        var defib = SEntMan.GetComponent<DefibrillatorComponent>(harness);
+        Assert.That(defib.ChargeSoundEntity, Is.Not.Null);
+        Assert.That(epi.Volume, Is.EqualTo(FixedPoint2.New(180)));
+        await Server.WaitAssertion(() => Assert.That(slots.TryEject(harness, "cell_slot", null, out cell)));
+        await RunSeconds(2);
+        Assert.That(defib.ChargeSoundEntity, Is.Null);
+        Assert.That(epi.Volume, Is.EqualTo(FixedPoint2.New(180)));
+        await Server.WaitAssertion(() => Assert.That(slots.TryInsert(harness, "cell_slot", cell!.Value, null)));
+        await RunSeconds(3);
+        Assert.That(epi.Volume, Is.EqualTo(FixedPoint2.New(180)));
+        await RunSeconds(3);
         Assert.That(epi.Volume, Is.EqualTo(FixedPoint2.New(179)));
         Assert.That(mob.IsDead(SPlayer));
         await RunSeconds(11);

@@ -1,4 +1,7 @@
 using Content.Server.Atmos.Rotting;
+using Content.Shared._RMC14.Medical.Defibrillator;
+using Content.Shared.Medical;
+using Robust.Shared.Audio.Systems;
 using Content.Server.Medical;
 using Content.Server.PowerCell;
 using Content.Shared.Actions;
@@ -36,6 +39,8 @@ public sealed class SichPoweredHarnessSystem : EntitySystem
     [Dependency] private readonly MobStateSystem _mobs = default!;
     [Dependency] private readonly IGameTiming _timing = default!;
 
+    [Dependency] private readonly SharedAudioSystem _audio = default!;
+    [Dependency] private readonly SharedRMCDefibrillatorSystem _defibAudio = default!;
     [Dependency] private readonly DefibrillatorSystem _defib = default!;
     [Dependency] private readonly RottingSystem _rotting = default!;
     [Dependency] private readonly SharedGunSystem _guns = default!;
@@ -78,6 +83,7 @@ public sealed class SichPoweredHarnessSystem : EntitySystem
         if (args.SlotFlags == SlotFlags.OUTERCLOTHING)
         {
             _cells.SetDrawEnabled(ent.Owner, false);
+            StopDefibCharge(ent);
             ent.Comp.NextRevival = null;
             RemComp<SichHarnessStrengthComponent>(args.Equipee);
         }
@@ -148,6 +154,7 @@ public sealed class SichPoweredHarnessSystem : EntitySystem
         var facing = _transform.GetWorldRotation(user);
         Launch(ent, user, l, leftProjectile, facing + Angle.FromDegrees(45));
         Launch(ent, user, r, rightProjectile, facing - Angle.FromDegrees(45));
+        _audio.PlayPvs(ent.Comp.SalvoSound, user);
         args.Handled = true;
     }
 
@@ -167,20 +174,51 @@ public sealed class SichPoweredHarnessSystem : EntitySystem
 
     private void TryRevive(Entity<SichPoweredHarnessComponent> ent, EntityUid wearer, TimeSpan now)
     {
+        if (!TryComp<DefibrillatorComponent>(ent, out var defib))
+            return;
+
         ent.Comp.NextRevival ??= now + ent.Comp.RevivalInterval;
-        if (now < ent.Comp.NextRevival || _rotting.IsRotten(wearer) || HasComp<UnrevivableComponent>(wearer) ||
+        if (now < ent.Comp.NextRevival - defib.DoAfterDuration)
+            return;
+
+        if (_rotting.IsRotten(wearer) || HasComp<UnrevivableComponent>(wearer) ||
             !_defib.CanZap(ent.Owner, wearer) || _slots.GetItemOrNull(ent, "epi_tank") is not { } tank ||
             !_solutions.TryGetSolution(tank, "beaker", out var reservoir, out var mix) ||
             mix.Volume < 1 || mix.Volume != mix.GetTotalPrototypeQuantity(Epinephrine) ||
             !_blood.TryGetChemicalSolution(wearer, out var chemicals, out var blood) || blood.AvailableVolume < 1)
+        {
+            StopDefibCharge(ent);
+            return;
+        }
+
+        if (!ent.Comp.ChargingDefib)
+        {
+            _defibAudio.StartChargingAudio((ent.Owner, defib), wearer);
+            ent.Comp.ChargingDefib = true;
+            ent.Comp.NextRevival = now + defib.DoAfterDuration;
+            return;
+        }
+
+        if (now < ent.Comp.NextRevival)
             return;
 
+        StopDefibCharge(ent);
         ent.Comp.NextRevival = now + ent.Comp.RevivalInterval;
         _defib.Zap(ent.Owner, wearer, wearer, onDischarge: () =>
         {
             var dose = _solutions.SplitSolution(reservoir.Value, 1);
             _solutions.ForceAddSolution(chemicals, dose);
         });
+    }
+
+    private void StopDefibCharge(Entity<SichPoweredHarnessComponent> ent)
+    {
+        if (!ent.Comp.ChargingDefib)
+            return;
+
+        ent.Comp.ChargingDefib = false;
+        if (TryComp<DefibrillatorComponent>(ent, out var defib))
+            _defibAudio.StopChargingAudio((ent.Owner, defib));
     }
 
     public override void Update(float frameTime)
@@ -202,6 +240,7 @@ public sealed class SichPoweredHarnessSystem : EntitySystem
                 continue;
             }
 
+            StopDefibCharge((uid, harness));
             harness.NextRevival = null;
             if (harness.Dose > 0 && now >= harness.NextInjection &&
                 TryInject((uid, harness), xform.ParentUid))

@@ -32,6 +32,11 @@
   - type: UseDelay
   - type: Defibrillator
     wearerOnly: true
+    doAfterDuration: 4
+    chargeSound:
+      path: /Audio/_RMC14/Medical/defib_charge.ogg
+      params:
+        volume: -8
     canDefibCrit: false
     zapDamage: 0
     zapHeal:

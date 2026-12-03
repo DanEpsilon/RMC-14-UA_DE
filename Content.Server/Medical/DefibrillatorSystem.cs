@@ -175,16 +175,7 @@ public sealed class DefibrillatorSystem : EntitySystem
         if (!CanZap(uid, target, user, component))
             return false;
 
-        _rmcDefibrillator.StopChargingAudio((uid, component));
-        component.ChargeSoundEntity = _audio.PlayPvs(component.ChargeSound, uid)?.Entity;
-        if (component.ChargeSoundEntity is { } sound)
-        {
-            var audio = EnsureComp<RMCDefibrillatorAudioComponent>(sound);
-#pragma warning disable RA0002
-            audio.Defibrillator = uid;
-#pragma warning restore RA0002
-            Dirty(sound, audio);
-        }
+        _rmcDefibrillator.StartChargingAudio((uid, component), uid);
 
         var delay = component.DoAfterDuration + component.SkillMultiplierDuration * _skills.GetSkillDelayMultiplier(user, component.Skill);
         return _doAfter.TryStartDoAfter(new DoAfterArgs(EntityManager, user, delay, new DefibrillatorZapDoAfterEvent(),

@@ -80,8 +80,21 @@ public abstract class SharedRMCDefibrillatorSystem : EntitySystem
 
     private void OnDefibrillatorAudioTerminating(Entity<RMCDefibrillatorAudioComponent> ent, ref EntityTerminatingEvent args)
     {
-        if (TryComp(ent.Comp.Defibrillator, out DefibrillatorComponent? defibrillator))
+        if (TryComp(ent.Comp.Defibrillator, out DefibrillatorComponent? defibrillator) &&
+            defibrillator.ChargeSoundEntity == ent.Owner)
             defibrillator.ChargeSoundEntity = null;
+    }
+
+    public void StartChargingAudio(Entity<DefibrillatorComponent> defib, EntityUid source)
+    {
+        StopChargingAudio(defib);
+        defib.Comp.ChargeSoundEntity = _audio.PlayPvs(defib.Comp.ChargeSound, source)?.Entity;
+        if (defib.Comp.ChargeSoundEntity is { } sound)
+        {
+            var audio = EnsureComp<RMCDefibrillatorAudioComponent>(sound);
+            audio.Defibrillator = defib.Owner;
+            Dirty(sound, audio);
+        }
     }
 
     public void StopChargingAudio(Entity<DefibrillatorComponent> defib)
