@@ -28,6 +28,12 @@ public sealed partial class GunSystem
             _sprite.LayerSetRsiState((uid, sprite), GunVisualLayers.MagUnshaded, $"{component.MagState}-unshaded-{component.MagSteps - 1}");
             _sprite.LayerSetVisible((uid, sprite), GunVisualLayers.MagUnshaded, false);
         }
+
+        if (_sprite.LayerMapTryGet((uid, sprite), GunVisualLayers.SecondaryMag, out _, false))
+        {
+            _sprite.LayerSetRsiState((uid, sprite), GunVisualLayers.SecondaryMag, component.SecondaryMagState ?? $"{component.MagState}-1");
+            _sprite.LayerSetVisible((uid, sprite), GunVisualLayers.SecondaryMag, false);
+        }
     }
 
     private void OnMagazineVisualsChange(EntityUid uid, MagazineVisualsComponent component, ref AppearanceChangeEvent args)
@@ -96,5 +102,16 @@ public sealed partial class GunSystem
                 _sprite.LayerSetVisible((uid, sprite), GunVisualLayers.MagUnshaded, false);
             }
         }
+
+        if (!_sprite.LayerMapTryGet((uid, sprite), GunVisualLayers.SecondaryMag, out _, false))
+            return;
+
+        var secondaryLoaded = args.AppearanceData.TryGetValue(AmmoVisuals.SecondaryMagLoaded, out var secondary) &&
+                              secondary is true;
+
+        _sprite.LayerSetVisible((uid, sprite), GunVisualLayers.SecondaryMag, secondaryLoaded);
+
+        if (secondaryLoaded)
+            _sprite.LayerSetRsiState((uid, sprite), GunVisualLayers.SecondaryMag, component.SecondaryMagState ?? $"{component.MagState}-1");
     }
 }

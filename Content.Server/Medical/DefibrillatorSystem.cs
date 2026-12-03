@@ -63,7 +63,7 @@ public sealed class DefibrillatorSystem : EntitySystem
 
     private void OnAfterInteract(EntityUid uid, DefibrillatorComponent component, AfterInteractEvent args)
     {
-        if (args.Handled || args.Target is not { } target)
+        if (component.WearerOnly || args.Handled || args.Target is not { } target)
             return;
 
         args.Handled = TryStartZap(uid, target, args.User, component);
@@ -108,6 +108,9 @@ public sealed class DefibrillatorSystem : EntitySystem
         if (!Resolve(uid, ref component))
             return false;
 
+        if (component.WearerOnly && (!_inventory.TryGetSlotEntity(target, "outerClothing", out var worn) || worn != uid))
+            return false;
+
         if (!_toggle.IsActivated(uid))
         {
             if (user != null)
@@ -140,6 +143,9 @@ public sealed class DefibrillatorSystem : EntitySystem
         var slots = _inventory.GetSlotEnumerator(target, SlotFlags.OUTERCLOTHING);
         while (slots.MoveNext(out var slot))
         {
+            if (component.WearerOnly && slot.ContainedEntity == uid)
+                continue;
+
             if (TryComp(slot.ContainedEntity, out RMCDefibrillatorBlockedComponent? comp))
             {
                 if (user != null)
@@ -198,7 +204,7 @@ public sealed class DefibrillatorSystem : EntitySystem
     /// <summary>
     ///     Tries to defibrillate the target with the given defibrillator.
     /// </summary>
-    public void Zap(EntityUid uid, EntityUid target, EntityUid user, DefibrillatorComponent? component = null)
+    public void Zap(EntityUid uid, EntityUid target, EntityUid user, DefibrillatorComponent? component = null, Action? onDischarge = null)
     {
         if (!Resolve(uid, ref component))
             return;
@@ -228,6 +234,7 @@ public sealed class DefibrillatorSystem : EntitySystem
         if (!_powerCell.TryUseActivatableCharge(uid, user: user))
             return;
 
+        onDischarge?.Invoke();
         _audio.PlayPvs(component.ZapSound, uid);
         _electrocution.TryDoElectrocution(target, null, component.ZapDamage, component.WritheDuration, true, ignoreInsulation: true);
         if (!TryComp<UseDelayComponent>(uid, out var useDelay))

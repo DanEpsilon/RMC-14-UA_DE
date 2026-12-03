@@ -289,6 +289,16 @@ public sealed class HandsUIController : UIController, IOnStateEntered<GameplaySt
         }
     }
 
+    public HandButton? GetHeldItemButton(EntityUid item)
+    {
+        foreach (var hand in _handLookup.Values)
+        {
+            if (hand.Entity == item && hand.VisibleInTree)
+                return hand;
+        }
+        return null;
+    }
+
     private HandButton? GetHand(string handName)
     {
         _handLookup.TryGetValue(handName, out var handControl);

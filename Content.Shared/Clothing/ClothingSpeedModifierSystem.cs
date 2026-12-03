@@ -29,6 +29,19 @@ public sealed class ClothingSpeedModifierSystem : EntitySystem
         SubscribeLocalEvent<ClothingSpeedModifierComponent, ItemToggledEvent>(OnToggled);
     }
 
+    public void SetSpeedModifiers(Entity<ClothingSpeedModifierComponent?> clothing, float walk, float sprint)
+    {
+        if (!Resolve(clothing, ref clothing.Comp) ||
+            clothing.Comp.WalkModifier == walk && clothing.Comp.SprintModifier == sprint)
+            return;
+
+        clothing.Comp.WalkModifier = walk;
+        clothing.Comp.SprintModifier = sprint;
+        Dirty(clothing);
+        if (_container.TryGetContainingContainer((clothing.Owner, null, null), out var container))
+            _movementSpeed.RefreshMovementSpeedModifiers(container.Owner);
+    }
+
     private void OnGetState(EntityUid uid, ClothingSpeedModifierComponent component, ref ComponentGetState args)
     {
         args.State = new ClothingSpeedModifierComponentState(component.WalkModifier, component.SprintModifier);

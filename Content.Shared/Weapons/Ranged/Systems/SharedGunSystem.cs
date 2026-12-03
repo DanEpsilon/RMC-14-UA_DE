@@ -319,7 +319,8 @@ public abstract partial class SharedGunSystem : EntitySystem
         EntityUid gunUid,
         GunComponent gun,
         List<int>? predictedProjectiles = null,
-        ICommonSession? userSession = null)
+        ICommonSession? userSession = null,
+        GunTrigger trigger = GunTrigger.Primary)
     {
         if (gun.FireRateModified <= 0f ||
             !_actionBlockerSystem.CanAttack(user))
@@ -353,7 +354,12 @@ public abstract partial class SharedGunSystem : EntitySystem
         if (gun.NextFire > curTime)
             return null;
 
-        var fireRate = TimeSpan.FromSeconds(1f / gun.FireRateModified);
+        var rate = gun.FireRateModified;
+        if (trigger != GunTrigger.Both && TryComp<AlternatingMagazineFeedComponent>(gunUid, out var feed) && feed.Split &&
+            TryComp<MagazineAmmoProviderComponent>(gunUid, out var mags) && mags.SecondaryMagazineFireRateMultiplier is > 0 and not 1f &&
+            BothMagazinesHaveAmmo(gunUid, mags))
+            rate /= mags.SecondaryMagazineFireRateMultiplier;
+        var fireRate = TimeSpan.FromSeconds(1f / rate);
 
         if (gun.SelectedMode == SelectiveFire.Burst || gun.BurstActivated)
             fireRate = TimeSpan.FromSeconds(1f / gun.BurstFireRate);
@@ -435,7 +441,7 @@ public abstract partial class SharedGunSystem : EntitySystem
         // RMC14
 
         // Remove ammo
-        var ev = new TakeAmmoEvent(shots, new List<(EntityUid? Entity, IShootable Shootable)>(), fromCoordinates, user);
+        var ev = new TakeAmmoEvent(shots, new List<(EntityUid? Entity, IShootable Shootable)>(), fromCoordinates, user) { Trigger = trigger };
 
         // Listen it just makes the other code around it easier if shots == 0 to do this.
         if (shots > 0)
@@ -1062,7 +1068,7 @@ public abstract partial class SharedGunSystem : EntitySystem
     /// <summary>
     /// Drops a single cartridge / shell
     /// </summary>
-    protected void EjectCartridge(
+    protected internal void EjectCartridge(
         EntityUid entity,
         Angle? angle = null,
         bool playSound = true)
@@ -1263,4 +1269,5 @@ public enum AmmoVisuals : byte
     HasAmmo, // used for generic visualizers. c# stuff can just check ammocount != 0
     MagLoaded,
     BoltClosed,
+    SecondaryMagLoaded,
 }

@@ -1,4 +1,5 @@
-﻿using Content.Shared.MouseRotator;
+﻿using Content.Shared.Interaction.Components;
+using Content.Shared.MouseRotator;
 using Robust.Client.Graphics;
 using Robust.Client.Input;
 using Robust.Client.Player;
@@ -25,7 +26,7 @@ public sealed class MouseRotatorSystem : SharedMouseRotatorSystem
 
         var player = _player.LocalEntity;
 
-        if (player == null || !TryComp<MouseRotatorComponent>(player, out var rotator))
+        if (player == null || HasComp<FacingTargetComponent>(player) || !TryComp<MouseRotatorComponent>(player, out var rotator))
             return;
 
         var xform = Transform(player.Value);

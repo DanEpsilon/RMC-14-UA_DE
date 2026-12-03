@@ -180,9 +180,9 @@ namespace Content.Client.Viewport
         }
 
         // Draw box in pixel coords to draw the viewport at.
-        private UIBox2i GetDrawBox()
+        internal UIBox2i GetDrawBox()
         {
-            DebugTools.AssertNotNull(_viewport);
+            EnsureViewportCreated();
 
             var vpSize = _viewport!.Size;
             var ourSize = (Vector2) PixelSize;

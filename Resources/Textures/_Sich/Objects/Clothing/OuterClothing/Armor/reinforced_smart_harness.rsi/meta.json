@@ -1,0 +1,18 @@
+{
+    "version": 1,
+    "license": "CC-BY-SA-4.0",
+    "copyright": "PMC exoskeleton by github noctyrnal (RMC-14); ergonomic harness by DanEps for SS14 UA Sich. Reinforced harness, partial camouflage and collar adapted for SS14 UA Sich. Final reinforced harness sprites revised by DanEps.",
+    "size": {
+        "x": 32,
+        "y": 32
+    },
+    "states": [
+        {
+            "name": "icon"
+        },
+        {
+            "name": "equipped-OUTERCLOTHING",
+            "directions": 4
+        }
+    ]
+}

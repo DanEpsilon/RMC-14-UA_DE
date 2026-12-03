@@ -5,6 +5,7 @@ using Content.Shared.CCVar;
 using Content.Shared.Friction;
 using Content.Shared.Gravity;
 using Content.Shared.Inventory;
+using Content.Shared.Interaction.Components;
 using Content.Shared.Maps;
 using Content.Shared.Mobs.Systems;
 using Content.Shared.Movement.Components;
@@ -325,7 +326,7 @@ public abstract partial class SharedMoverController : VirtualController
         // Handle footsteps at the end
         if (wishDir != Vector2.Zero)
         {
-            if (!NoRotateQuery.HasComponent(uid))
+            if (!NoRotateQuery.HasComponent(uid) && !HasComp<FacingTargetComponent>(uid))
             {
                 // TODO apparently this results in a duplicate move event because "This should have its event run during
                 // island solver"??. So maybe SetRotation needs an argument to avoid raising an event?

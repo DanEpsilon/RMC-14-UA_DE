@@ -366,19 +366,21 @@ public abstract partial class SharedGunSystem
 
     private void OnBallisticVerb(EntityUid uid, BallisticAmmoProviderComponent component, GetVerbsEvent<Verb> args)
     {
-        if (!args.CanAccess || !args.CanInteract || args.Hands == null || !component.Cycleable)
+        if (component.Cycleable)
+            AddUnloadVerb(args, GetBallisticShots(component) == 0, () => BallisticCycleDelayCheck(uid, component, args.User));
+    }
+
+    internal void AddUnloadVerb(GetVerbsEvent<Verb> args, bool empty, Action unload)
+    {
+        if (!args.CanAccess || !args.CanInteract || args.Hands == null)
             return;
 
-        if (component.Cycleable)
+        args.Verbs.Add(new Verb
         {
-            args.Verbs.Add(new Verb()
-            {
-                Text = Loc.GetString("gun-ballistic-cycle"),
-                Disabled = (GetBallisticShots(component) == 0),
-                Act = () => BallisticCycleDelayCheck(uid, component, args.User),
-            });
-
-        }
+            Text = Loc.GetString("gun-ballistic-cycle"),
+            Disabled = empty,
+            Act = unload,
+        });
     }
 
     private void OnBallisticExamine(EntityUid uid, BallisticAmmoProviderComponent component, ExaminedEvent args)

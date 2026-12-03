@@ -249,23 +249,26 @@
   parent: RMCBoxBulletsBase
   id: RMCBoxBulletsSmartGun
   name: коробка набоїв для CмартГана (10х30 мм)
-  description: Коробка з набоями калібру 10х30 мм. Використовується для поповнення барабанних магазинів СмартГана. Має шкіряну лямку, що дозволяє носити її на спині.
+  description: "Коробка звичайних смарт-набоїв калібру 10×30 мм. Має лямку для носіння на спині."
   components:
+  - type: SichSmartAmmoMark
   - type: Sprite
     layers:
     - state: rifle_box
       color: "#7b8246"
     - state: rifle_box_marking
+      map: [ "enum.SmartAmmoVisual.Mark" ]
       color: "#ffcb26"
     - state: rifle_box_generic
       color: "#ffcb26"
     - state: rifle_ammo_full_rounds_base
       map: [ "enum.BulletBoxLayers.Fill" ]
     - state: rifle_ammo_full_rounds_color
-      map: [ "enum.BulletBoxLayers2.Fill" ]
+      map: [ "enum.BulletBoxLayers2.Fill", "enum.SmartAmmoVisual.Tips" ]
       color: "#ffc000"
   - type: BulletBox
     bulletType: RMCBoxBulletsSmartGun
+    cartridgeType: CMCartridgeSmartGun10x30mm
 
 - type: entity
   parent: RMCBoxBulletsSmartGun

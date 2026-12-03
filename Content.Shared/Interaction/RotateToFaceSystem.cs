@@ -2,8 +2,11 @@ using System.Numerics;
 using Content.Shared._RMC14.Interaction;
 using Content.Shared.ActionBlocker;
 using Content.Shared.Buckle.Components;
+using Content.Shared.Interaction.Components;
 using Content.Shared.Rotatable;
 using JetBrains.Annotations;
+using Robust.Shared.Network;
+using Robust.Shared.Player;
 
 namespace Content.Shared.Interaction
 {
@@ -19,6 +22,25 @@ namespace Content.Shared.Interaction
         [Dependency] private readonly ActionBlockerSystem _actionBlockerSystem = default!;
         [Dependency] private readonly SharedTransformSystem _transform = default!;
         [Dependency] private readonly RMCInteractionSystem _rmcInteraction = default!;
+        [Dependency] private readonly INetManager _net = default!;
+        [Dependency] private readonly ISharedPlayerManager _players = default!;
+
+        public override void Update(float frameTime)
+        {
+            var query = EntityQueryEnumerator<FacingTargetComponent, TransformComponent>();
+            while (query.MoveNext(out var uid, out var facing, out var xform))
+            {
+                if (_net.IsClient && _players.LocalEntity != uid)
+                    continue;
+
+                if (!TryComp(facing.Target, out TransformComponent? target) || target.MapUid == null || target.MapUid != xform.MapUid)
+                    continue;
+
+                var delta = _transform.GetWorldPosition(target) - _transform.GetWorldPosition(xform);
+                if (delta.LengthSquared() > 0.01f)
+                    ApplyFacing(uid, Angle.FromWorldVec(delta), xform);
+            }
+        }
 
         /// <summary>
         /// Tries to rotate the entity towards the target rotation. Returns false if it needs to keep rotating.
@@ -82,6 +104,14 @@ namespace Content.Shared.Interaction
         }
 
         public bool TryFaceAngle(EntityUid user, Angle diffAngle, TransformComponent? xform = null)
+        {
+            if (HasComp<FacingTargetComponent>(user))
+                return false;
+
+            return ApplyFacing(user, diffAngle, xform);
+        }
+
+        private bool ApplyFacing(EntityUid user, Angle diffAngle, TransformComponent? xform)
         {
             if (!_actionBlockerSystem.CanChangeDirection(user))
                 return false;

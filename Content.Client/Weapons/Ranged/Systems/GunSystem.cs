@@ -8,6 +8,7 @@ using Content.Client._RMC14.Weapons.Ranged.Prediction;
 // RMC14
 using Content.Client.Animations;
 using Content.Client.Gameplay;
+using Content.Shared._Sich.SmartGun.TargetLock;
 using Content.Client.Items;
 using Content.Client.Weapons.Ranged.Components;
 using Content.Shared._RMC14.Weapons.Ranged;
@@ -39,6 +40,7 @@ namespace Content.Client.Weapons.Ranged.Systems;
 
 public sealed partial class GunSystem : SharedGunSystem
 {
+    [Dependency] private readonly SharedSichSmartGunTargetLockSystem _smartGun = default!;
     [Dependency] private readonly IEyeManager _eyeManager = default!;
     [Dependency] private readonly IInputManager _inputManager = default!;
     [Dependency] private readonly IPlayerManager _player = default!;
@@ -192,7 +194,12 @@ public sealed partial class GunSystem : SharedGunSystem
 
         var useKey = gun.UseKey ? EngineKeyFunctions.Use : EngineKeyFunctions.UseSecondary;
 
-        if (_inputSystem.CmdStates.GetState(useKey) != BoundKeyState.Down && !gun.BurstActivated)
+        var primaryDown = _inputSystem.CmdStates.GetState(useKey) == BoundKeyState.Down;
+        var secondaryDown = TryComp<AlternatingMagazineFeedComponent>(gunUid, out var feed) && feed.Split &&
+            _inputSystem.CmdStates.GetState(EngineKeyFunctions.UseSecondary) == BoundKeyState.Down;
+        var trigger = secondaryDown ? (primaryDown ? GunTrigger.Both : GunTrigger.Secondary) : GunTrigger.Primary;
+
+        if (!primaryDown && !secondaryDown && !gun.BurstActivated)
         {
             if (gun.ShotCounter != 0)
                 RaisePredictiveEvent(new RequestStopShootEvent { Gun = GetNetEntity(gunUid) });
@@ -202,7 +209,9 @@ public sealed partial class GunSystem : SharedGunSystem
         if (gun.NextFire > Timing.CurTime)
             return;
 
-        var mousePos = _eyeManager.PixelToMap(_inputManager.MouseScreenPosition);
+        var locked = _smartGun.TryGetAimPoint(gunUid, entity, out var mousePos);
+        if (!locked)
+            mousePos = _eyeManager.PixelToMap(_inputManager.MouseScreenPosition);
 
         if (mousePos.MapId == MapId.Nullspace)
         {
@@ -219,7 +228,7 @@ public sealed partial class GunSystem : SharedGunSystem
         // RMC14
 
         NetEntity? target = null;
-        if (_state.CurrentState is GameplayStateBase screen)
+        if (!locked && _state.CurrentState is GameplayStateBase screen)
             target = GetNetEntity(screen.GetClickedEntity(mousePos));
 
         if (_player.LocalSession is not { } session)
@@ -236,7 +245,7 @@ public sealed partial class GunSystem : SharedGunSystem
             gun.SelectedMode == SelectiveFire.SemiAuto &&
             !HasComp<GunClickToFireComponent>(gunUid) &&
             (gun.AvailableModes & SelectiveFire.FullAuto) == 0;
-        var projectiles = _gunPrediction.ShootRequested(GetNetEntity(gunUid), GetNetCoordinates(coordinates), target, null, session, rearmSemiAuto);
+        var projectiles = _gunPrediction.ShootRequested(GetNetEntity(gunUid), GetNetCoordinates(coordinates), target, null, session, rearmSemiAuto, trigger);
 
         RaisePredictiveEvent(new RequestShootEvent()
         {
@@ -244,6 +253,7 @@ public sealed partial class GunSystem : SharedGunSystem
             Coordinates = GetNetCoordinates(coordinates),
             Gun = GetNetEntity(gunUid),
             RearmSemiAuto = rearmSemiAuto,
+            Trigger = trigger,
             Shot = projectiles?.Select(e => e.Id).ToList(),
             LastRealTick = _rmcLagCompensation.GetLastRealTick(null),
         });

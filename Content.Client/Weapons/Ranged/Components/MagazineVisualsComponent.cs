@@ -25,6 +25,12 @@ public sealed partial class MagazineVisualsComponent : Component
 
     [DataField]
     public bool ZeroOnlyOnEmpty;
+
+    /// <summary>
+    /// Optional sprite state for a second visible magazine layer.
+    /// </summary>
+    [DataField]
+    public string? SecondaryMagState;
 }
 
 public enum GunVisualLayers : byte
@@ -33,4 +39,5 @@ public enum GunVisualLayers : byte
     BaseUnshaded,
     Mag,
     MagUnshaded,
+    SecondaryMag,
 }

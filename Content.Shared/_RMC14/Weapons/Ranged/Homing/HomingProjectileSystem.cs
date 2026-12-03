@@ -78,7 +78,13 @@ public sealed class HomingProjectileSystem : EntitySystem
 
             // Get the map coordinates and the direction
             var target = component.Target;
-            var targetCoords = _transform.GetMapCoordinates(target, Transform(target));
+            if (TerminatingOrDeleted(target) || !TryComp(target, out TransformComponent? targetXform))
+            {
+                _toRemove.Add(projectile);
+                continue;
+            }
+
+            var targetCoords = _transform.GetMapCoordinates(target, targetXform);
             var projectileCoords = _transform.GetMapCoordinates(projectile, Transform(projectile));
             if (targetCoords.MapId != projectileCoords.MapId)
             {
@@ -89,7 +95,7 @@ public sealed class HomingProjectileSystem : EntitySystem
             var direction = targetCoords.Position - projectileCoords.Position;
 
             // Remove the homing component once the projectile gets close to it's target.
-            if (_transform.InRange(Transform(projectile).Coordinates, Transform(target).Coordinates, 1f))
+            if (_transform.InRange(Transform(projectile).Coordinates, targetXform.Coordinates, 1f))
             {
                 _toRemove.Add(projectile);
                 continue;

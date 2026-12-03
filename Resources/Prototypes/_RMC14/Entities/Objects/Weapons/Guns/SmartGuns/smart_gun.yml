@@ -375,6 +375,8 @@
   id: RMCMagazineSmartGunirradiated
   name: МЛ79A барабанний магазин зі збідненим ураном (10х30 мм)
   components:
+  - type: RefillableByBulletBox
+    bulletType: SichBoxSmartUranium
   - type: BallisticAmmoProvider
     whitelist:
       tags:
@@ -405,6 +407,12 @@
     layers:
     - state: base
       map: ["enum.AmmoVisualLayers.Base"]
+    - state: tip
+      visible: false
+      sprite: _Sich/Objects/Weapons/SmartAmmo/markings.rsi
+      map: [ "enum.SmartAmmoVisual.Mark" ]
+  - type: SichSmartAmmoMark
+  - type: Appearance
   - type: CartridgeAmmo
     proto: CMBulletSmartGun10x30mm
   - type: Tag
@@ -416,6 +424,8 @@
   id: RMCCartridgeSmartGun10x30mmirradiated
   name: ЗУ набій (10х30 мм)
   components:
+  - type: SichSmartAmmoMark
+    kind: Uranium
   - type: CartridgeAmmo
     proto: RMCBulletSmartGun10x30mmirradiated
   - type: Tag
@@ -427,6 +437,10 @@
   id: RMCCartridgeSmartGun10x30mmHT
   name: ГН набій (10х30 мм)
   components:
+  - type: Sprite
+    layers:
+    - state: base
+      map: [ "enum.AmmoVisualLayers.Base" ]
   - type: CartridgeAmmo
     proto: RMCBulletSmartGun10x30mmHT
   - type: Tag

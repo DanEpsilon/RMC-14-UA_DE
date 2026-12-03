@@ -185,6 +185,7 @@
       - CMMagazinePistol
       - RMCMagazineRevolver
       - CMMagazineRifle
+      - SichBeltDrum
       - RMCMagazineShotgun
       - CMMagazineSmg
       - CMMagazineSniper
@@ -764,6 +765,7 @@
     whitelist:
       tags:
       - RMCMagazineSmartGun
+      - SichBeltDrum
       - RMCMagazineSmartGunirradiated
   - type: FixedItemSizeStorage
 

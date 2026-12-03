@@ -425,6 +425,9 @@ public abstract class SharedMeleeWeaponSystem : EntitySystem
     {
         var curTime = Timing.CurTime;
 
+        if (TryComp<AlternatingMagazineFeedComponent>(weaponUid, out var feed) && feed.Split)
+            return false;
+
         // RMC14
         if (TryComp(user, out RMCMeleeUserCooldownComponent? globalCooldown) && globalCooldown.NextAttack > curTime)
             return false;

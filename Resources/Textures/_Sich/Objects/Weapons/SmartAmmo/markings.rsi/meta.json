@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "license": "CC-BY-SA-4.0",
+  "copyright": "Drum dot mask adapted from magazine_smart_gun_deplated by discord cephalo222 (RMC14); Sich variant palettes and cartridge tip overlay.",
+  "size": {
+    "x": 32,
+    "y": 32
+  },
+  "states": [
+    {
+      "name": "tip"
+    },
+    {
+      "name": "Uranium"
+    },
+    {
+      "name": "ArmorPiercing"
+    },
+    {
+      "name": "Explosive"
+    },
+    {
+      "name": "Incendiary"
+    },
+    {
+      "name": "Expanding"
+    },
+    {
+      "name": "Custom"
+    }
+  ]
+}

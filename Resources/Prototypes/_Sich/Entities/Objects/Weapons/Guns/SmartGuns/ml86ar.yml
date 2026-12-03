@@ -1,0 +1,88 @@
+- type: entity
+  parent: RMCSmartGunNoCamo
+  id: SichRMCSmartGunML86Ar
+  suffix: DO NOT MAP
+  categories: [ DoNotMap ]
+  name: ML86Ar ергономічний смартган
+  description: "Корпоративний варіант модифікованого спареного смартгану спеціального призначення призначений для висококваліфікованих операторів. Несе в собі динамічну систему самонаведення на цілі з їх легким та твердим захопленням."
+  components:
+  - type: Sprite
+    sprite: _Sich/Objects/Weapons/Guns/SmartGuns/ml86ar.rsi
+    layers:
+    - state: base
+      sprite: _Sich/Objects/Weapons/Guns/SmartGuns/ml86ar.rsi
+    - state: mag-0
+      sprite: _Sich/Objects/Weapons/Guns/SmartGuns/ml86ar.rsi
+      map: [ "enum.GunVisualLayers.Mag" ]
+    - state: mag-1
+      sprite: _Sich/Objects/Weapons/Guns/SmartGuns/ml86ar.rsi
+      map: [ "enum.GunVisualLayers.SecondaryMag" ]
+      visible: false
+  - type: Clothing
+    sprite: _Sich/Objects/Weapons/Guns/SmartGuns/ml86ar.rsi
+    slots: [ suitStorage, Back, Belt ]
+  - type: AlternatingMagazineFeed
+    splitActionId: SichActionSmartGunSplitFire
+  - type: MagazineAmmoProvider
+    autoEject: true
+    secondaryMagazineSlot: gun_magazine_secondary
+    secondaryMagazineFireRateMultiplier: 2
+  - type: MagazineVisuals
+    magState: mag
+    steps: 1
+    zeroVisible: true
+    secondaryMagState: mag-1
+  - type: ContainerContainer
+    containers:
+      gun_magazine: !type:ContainerSlot
+      gun_magazine_secondary: !type:ContainerSlot
+      gun_chamber: !type:ContainerSlot
+      cell_slot: !type:ContainerSlot { }
+  - type: ItemSlots
+    slots:
+      gun_magazine:
+        name: Магазин
+        startingItem: RMCMagazineSmartGun
+        insertSound: /Audio/_RMC14/Weapons/Guns/Reload/gun_sg_reload.ogg
+        ejectSound: /Audio/_RMC14/Weapons/Guns/Reload/gun_sg_unload.ogg
+        priority: 2
+        whitelist:
+          tags:
+          - RMCMagazineSmartGun
+          - SichBeltDrum
+      gun_magazine_secondary:
+        name: Другий магазин
+        insertSound: /Audio/_RMC14/Weapons/Guns/Reload/gun_sg_reload.ogg
+        ejectSound: /Audio/_RMC14/Weapons/Guns/Reload/gun_sg_unload.ogg
+        priority: 2
+        whitelist:
+          tags:
+          - RMCMagazineSmartGun
+          - SichBeltDrum
+      cell_slot:
+        name: power-cell-slot-component-slot-name-default
+        startingItem: RMCPowerCellSmartgun
+        whitelist:
+          components:
+          - SmartGunBattery
+  - type: RMCWeaponDamageFalloff
+    rangeFlat: 3
+  - type: RemoveComponents
+    components:
+    - type: GunToggleableAutoFire
+    - type: GunToggleableAmmo
+      settings: []
+  - type: SichSmartGunTargetLock
+    range: 15
+    actionId: SichActionSmartGunTargetLock
+    lockSound: /Audio/_Sich/Weapons/SmartGun/target_locked.ogg
+  - type: AttachableHolder
+    slots:
+      rmc-aslot-rail:
+        whitelist:
+          tags:
+          - RMCAttachmentRailFlashlight
+          - SichRMCAttachmentML86ArGrenadeLauncher
+  - type: AttachableHolderVisuals
+    offsets:
+      rmc-aslot-rail: -0.1875, 0.125

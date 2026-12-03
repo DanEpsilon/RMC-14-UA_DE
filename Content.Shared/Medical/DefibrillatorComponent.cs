@@ -85,6 +85,9 @@ public sealed partial class DefibrillatorComponent : Component
     [DataField]
     public EntityUid? ChargeSoundEntity;
 
+    /// <summary>Internal electrodes can discharge only into the wearer of this item.</summary>
+    [DataField] public bool WearerOnly;
+
     // RMC14
     /// <summary>
     /// How much damage is healed from getting zapped.

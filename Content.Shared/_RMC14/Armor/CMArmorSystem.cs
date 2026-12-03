@@ -271,12 +271,13 @@ public sealed class CMArmorSystem : EntitySystem
 
     private void OnUserDamageModify(Entity<CMArmorUserComponent> ent, ref DamageModifyEvent args)
     {
-        ModifyDamage(ent, ref args);
+        ModifyDamage(ent, ref args, fromArmorUser: true);
     }
 
     private void OnPiercingGetArmor(Entity<CMArmorPiercingComponent> piercing, ref CMGetArmorPiercingEvent args)
     {
         args.Piercing += piercing.Comp.Amount;
+        args.PenetrationDamageMultiplier = piercing.Comp.PenetrationDamageMultiplier;
     }
 
     private void OnBlockBackpackEquippedAttempt(Entity<ClothingBlockBackpackComponent> ent, ref BeingEquippedAttemptEvent args)
@@ -324,38 +325,32 @@ public sealed class CMArmorSystem : EntitySystem
         RaiseLocalEvent(args.EquipTarget, ref ev);
     }
 
-    private void ModifyDamage(EntityUid ent, ref DamageModifyEvent args)
+    private void ModifyDamage(EntityUid ent, ref DamageModifyEvent args, bool fromArmorUser = false)
     {
         // TODO RMC14 the slot should depend on the part that is receiving the damage once part damage is in
         var ev = new CMGetArmorEvent(SlotFlags.OUTERCLOTHING | SlotFlags.INNERCLOTHING);
         RaiseLocalEvent(ent, ref ev);
 
         var armorPiercing = args.ArmorPiercing;
+        var penetrationDamageMultiplier = 1f;
         if (args.Tool is { } tool && Exists(tool))
         {
             var piercingEv = new CMGetArmorPiercingEvent(ent);
             RaiseLocalEvent(tool, ref piercingEv);
             armorPiercing += piercingEv.Piercing;
+            penetrationDamageMultiplier = piercingEv.PenetrationDamageMultiplier;
         }
 
         var immuneToAP = TryComp<CMArmorComponent>(ent, out var armorComp) && armorComp.ImmuneToAP;
-        if (HasComp<XenoComponent>(ent))
+        var isXeno = HasComp<XenoComponent>(ent);
+        if (isXeno)
         {
             ev.XenoArmor = (int)(ev.XenoArmor * ev.ArmorModifier);
-            if (!immuneToAP)
-                ev.XenoArmor -= armorPiercing;
         }
         else
         {
             ev.Melee = (int)(ev.Melee * ev.ArmorModifier);
             ev.Bullet = (int)(ev.Bullet * ev.ArmorModifier);
-
-            if (!immuneToAP)
-            {
-                ev.Melee -= armorPiercing;
-                ev.Bullet -= armorPiercing;
-                ev.Bio -= armorPiercing;
-            }
         }
 
         if (args.Origin is { } origin &&
@@ -388,21 +383,31 @@ public sealed class CMArmorSystem : EntitySystem
         var mod = EnsureComp<RMCArmorModifierComponent>(ent);
 
         args.Damage = new DamageSpecifier(args.Damage);
-        if (!HasComp<XenoComponent>(ent))
+        var isBullet = HasComp<RMCBulletComponent>(args.Tool);
+        var hitArmor = isXeno ? ev.XenoArmor : ev.Bullet;
+        // An entity with both native and worn armor can receive this event through both components.
+        if (penetrationDamageMultiplier != 1f && isBullet && !immuneToAP && hitArmor > 0 && hitArmor <= armorPiercing &&
+            (!fromArmorUser || armorComp == null) && args.Damage.DamageDict.TryGetValue("Piercing", out var damage) && damage > 0)
+            args.Damage.DamageDict["Piercing"] = damage * penetrationDamageMultiplier;
+
+        if (immuneToAP)
+            armorPiercing = 0;
+
+        if (!isXeno)
         {
-            if (HasComp<RMCBulletComponent>(args.Tool))
+            if (isBullet)
             {
-                Resist(args.Damage, ev.Bullet, ArmorGroup, mod.RangedArmorModifier);
+                Resist(args.Damage, ev.Bullet - armorPiercing, ArmorGroup, mod.RangedArmorModifier);
             }
             else if (HasComp<MeleeWeaponComponent>(args.Tool))
             {
-                Resist(args.Damage, ev.Melee, ArmorGroup, mod.MeleeArmorModifier);
+                Resist(args.Damage, ev.Melee - armorPiercing, ArmorGroup, mod.MeleeArmorModifier);
             }
-            Resist(args.Damage, ev.Bio, BioGroup, mod.RangedArmorModifier);
+            Resist(args.Damage, ev.Bio - armorPiercing, BioGroup, mod.RangedArmorModifier);
         }
         else
         {
-            Resist(args.Damage, ev.XenoArmor, ArmorGroup, mod.RangedArmorModifier);
+            Resist(args.Damage, ev.XenoArmor - armorPiercing, ArmorGroup, mod.RangedArmorModifier);
         }
     }
 

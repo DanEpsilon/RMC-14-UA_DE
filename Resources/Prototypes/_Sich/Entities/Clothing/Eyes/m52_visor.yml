@@ -1,0 +1,35 @@
+- type: entity
+  parent: ClothingEyesBase
+  id: SichRMCGlassesM52SmartGunSight
+  suffix: DO NOT MAP
+  categories: [ DoNotMap ]
+  name: налобний візор M52
+  description: "Оптика створена для спеціальних оперативників партнерів Ве-я розрахована на динамічний фокус на віддалених цілях та нічним баченням."
+  components:
+  - type: Item
+    storedRotation: 0
+  - type: Sprite
+    sprite: _Sich/Objects/Clothing/Eyes/Glasses/m52_smartgun_visor.rsi
+    layers:
+    - state: icon
+      map: [ "icon" ]
+  - type: Clothing
+    sprite: _Sich/Objects/Clothing/Eyes/Glasses/m52_smartgun_visor.rsi
+  - type: NightVisionItem
+    skills:
+      RMCSkillSmartGun: 1
+    defaultState: half
+  - type: SichSmartGunOptics
+    extraViewTiles: 3
+    pvsIncrease: 0.6
+  - type: ClothingRequireEquipped
+    whitelist:
+      components:
+      - SmartGun
+  - type: Appearance
+  - type: GenericVisualizer
+    visuals:
+      enum.NightVisionItemVisuals.Active:
+        icon:
+          True: { state: icon_on }
+          False: { state: icon }

@@ -1,0 +1,35 @@
+- type: entity
+  parent: [ RMCAllowSuitStorageClothingSmartgunner, CMArmorM3Medium ]
+  id: SichCMArmorML86ArErgonomicHarness
+  suffix: DO NOT MAP
+  categories: [ DoNotMap ]
+  name: ергономічне кріплення ML86Ar
+  description: "Варіант механічного кріплення для смартгану, майже не обмежує рухливості але майже не несе на собі броні, що водночас дозволяє міцно стояти на ногах."
+  components:
+  - type: Sprite
+    sprite: _Sich/Objects/Clothing/OuterClothing/Armor/ml86ar_harness.rsi
+  - type: Clothing
+    sprite: _Sich/Objects/Clothing/OuterClothing/Armor/ml86ar_harness.rsi
+  - type: Storage
+    maxItemSize: Small
+    grid:
+    - 0,0,3,1 # 2 slots
+  - type: CMArmor
+    melee: 15
+    bullet: 15
+    bio: 10
+    explosionArmor: 10
+  - type: RMCArmorSpeedTier
+    speedTier: light
+  - type: ClothingSpeedModifier
+    walkModifier: 0.86
+    sprintModifier: 0.86
+  - type: Corrodible
+    isCorrodible: false
+  - type: ClothingBlockBackpack
+  - type: SmartGunArmor
+  - type: RMCTackleResistance
+    chanceMultiplier: 0.82
+    stunMultiplier: 0.82
+  - type: ItemCamouflage
+    camouflageVariations: { }

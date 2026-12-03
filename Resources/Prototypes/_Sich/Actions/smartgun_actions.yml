@@ -1,0 +1,57 @@
+- type: entity
+  parent: ActionMarineToggleable
+  id: SichActionToggleM52Optics
+  name: Перемкнути оптику M52
+  description: "Вмикає розширення огляду, коли смартган у двох руках. Огляд плавно розширюється в міру наближення курсора до краю екрана."
+  components:
+  - type: Action
+    icon:
+      sprite: _Sich/Objects/Clothing/Eyes/Glasses/m52_smartgun_visor.rsi
+      state: icon_on
+    useDelay: 0.25
+    itemIconStyle: NoItem
+  - type: InstantAction
+    event: !type:SichSmartGunOpticsActionEvent
+
+- type: entity
+  parent: ActionMarineToggleable
+  id: SichActionSmartGunTargetLock
+  name: Ручне захоплення цілі
+  description: "Ручне захоплення цілей, використайте спеціальну клавішу на цілі щоб перейти в режим твердого захоплення. Смартган автоматично наводитиме зброю на ціль для точної стрільби."
+  components:
+  - type: Action
+    icon:
+      sprite: _Sich/Actions/smartgun_target_lock.rsi
+      state: icon
+    useDelay: 0.25
+    itemIconStyle: NoItem
+  - type: InstantAction
+    event: !type:SichSmartGunTargetLockActionEvent
+
+- type: entity
+  parent: BaseAction
+  id: SichActionSmartGunSplitFire
+  name: Перемкнути керування стволами
+  description: "Дозволяє перемикнути тип використання миші для відстрілу паралельних стрічок, використовуйте ПКМ в режимі ПВ для стрільби з другого магазину."
+  components:
+  - type: RememberActionSlot
+  - type: Action
+    icon: { sprite: _Sich/Actions/smartgun_split.rsi, state: combined }
+    iconOn: { sprite: _Sich/Actions/smartgun_split.rsi, state: split }
+    itemIconStyle: NoItem
+    useDelay: 0.25
+  - type: InstantAction
+    event: !type:ToggleSplitFeedEvent
+
+- type: entity
+  parent: ActionMarineToggleable
+  id: SichActionSmartGunDynamicLock
+  name: Динамічне захоплення
+  description: "Автоматично тримає легке захоплення цілей в області, захоплюючи найближчу до курсору ціль. Дозволяє швидко обирати цілі з натовпу та продовжувати вести прицільний вогонь по кожній окремі одиниці."
+  components:
+  - type: Action
+    icon: { sprite: _Sich/Effects/smartgun_target_lock.rsi, state: soft_area }
+    itemIconStyle: NoItem
+    useDelay: 0.25
+  - type: InstantAction
+    event: !type:SichSmartGunDynamicLockActionEvent

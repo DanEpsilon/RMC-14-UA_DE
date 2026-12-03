@@ -185,6 +185,8 @@ namespace Content.Shared.StatusEffect
 
             var ev = new RMCStatusEffectTimeEvent(key, time);
             RaiseLocalEvent(uid, ref ev);
+            if (ev.Cancelled)
+                return false;
             time = ev.Duration;
 
             // we already checked if it has the index in CanApplyEffect so a straight index and not tryindex here

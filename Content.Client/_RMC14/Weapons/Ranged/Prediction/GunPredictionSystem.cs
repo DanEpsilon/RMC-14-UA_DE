@@ -49,10 +49,11 @@ public sealed class GunPredictionSystem : SharedGunPredictionSystem
 
     private void OnBeforeSolve(ref PhysicsUpdateBeforeSolveEvent ev)
     {
-        var query = EntityQueryEnumerator<PredictedProjectileClientComponent>();
-        while (query.MoveNext(out var uid, out var predicted))
+        var query = EntityQueryEnumerator<PredictedProjectileClientComponent, TransformComponent>();
+        while (query.MoveNext(out var predicted, out var xform))
         {
-            predicted.Coordinates = Transform(uid).Coordinates;
+            // A detached transform reports coordinates relative to itself.
+            predicted.Coordinates = xform.ParentUid.IsValid() ? xform.Coordinates : null;
         }
     }
 
@@ -60,10 +61,10 @@ public sealed class GunPredictionSystem : SharedGunPredictionSystem
     {
         if (_timing.IsFirstTimePredicted)
             return;
-        var query = EntityQueryEnumerator<PredictedProjectileClientComponent>();
-        while (query.MoveNext(out var uid, out var predicted))
+        var query = EntityQueryEnumerator<PredictedProjectileClientComponent, TransformComponent>();
+        while (query.MoveNext(out var uid, out var predicted, out var xform))
         {
-            if (predicted.Coordinates is { } coordinates)
+            if (xform.ParentUid.IsValid() && predicted.Coordinates is { } coordinates && !TerminatingOrDeleted(coordinates.EntityId))
                 _transform.SetCoordinates(uid, coordinates);
 
             predicted.Coordinates = null;
@@ -75,7 +76,7 @@ public sealed class GunPredictionSystem : SharedGunPredictionSystem
         if (_timing.IsFirstTimePredicted)
             return;
 
-        ShootRequested(ev.Gun, ev.Coordinates, ev.Target, ev.Shot, args.SenderSession, ev.RearmSemiAuto);
+        ShootRequested(ev.Gun, ev.Coordinates, ev.Target, ev.Shot, args.SenderSession, ev.RearmSemiAuto, ev.Trigger);
     }
 
     private void OnClientProjectileUpdateIsPredicted(Entity<PredictedProjectileClientComponent> ent, ref UpdateIsPredictedEvent args)

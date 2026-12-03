@@ -1,0 +1,280 @@
+- type: Tag
+  id: SichBeltDrum
+
+- type: entity
+  parent: BaseItem
+  id: SichSmartBeltLoader
+  suffix: DO NOT MAP
+  categories: [ DoNotMap ]
+  name: "машинка SWABL-2 10×30 мм"
+  description: "\"Self-winding automatic belt loader\" або ручна напів-автоматична машинка для сортування підготовки різнотипних стрічок для універсальних барабанів смартгану."
+  components:
+  - type: Sprite
+    sprite: _Sich/Objects/Weapons/SmartAmmo/belt_loader.rsi
+    state: loader
+  - type: Item
+    size: Small
+  - type: SichBeltLoader
+  - type: ActivatableUI
+    inHandsOnly: true
+    key: enum.BeltLoaderUiKey.Key
+  - type: UserInterface
+    interfaces:
+      enum.BeltLoaderUiKey.Key:
+        type: BeltLoaderBui
+
+- type: entity
+  parent: BaseItem
+  id: SichSmartBeltDrum
+  suffix: DO NOT MAP
+  categories: [ DoNotMap ]
+  name: "універсальний барабан 10×30 мм"
+  description: "Варіант магазину розрахований на усі види боєприпасів доступних для споряджання смартгану."
+  components:
+  - type: Tag
+    tags: [ SichBeltDrum ]
+  - type: Sprite
+    sprite: _RMC14/Objects/Weapons/Guns/Ammunition/Magazines/SmartGuns/magazine_smart_gun.rsi
+    layers:
+    - state: base
+    - state: mag-1
+      map: [ "enum.GunVisualLayers.Mag" ]
+    - state: Uranium
+      sprite: _Sich/Objects/Weapons/SmartAmmo/markings.rsi
+      map: [ "enum.SmartAmmoVisual.Mark" ]
+      visible: false
+    - state: mounted
+      sprite: _Sich/Objects/Weapons/SmartAmmo/belt_loader.rsi
+      map: [ "enum.SmartAmmoVisual.Attached" ]
+      visible: false
+  - type: Appearance
+  - type: GenericVisualizer
+    visuals:
+      enum.SmartAmmoVisual.Attached:
+        enum.SmartAmmoVisual.Attached:
+          True: { visible: true }
+          False: { visible: false }
+  - type: MagazineVisuals
+    magState: mag
+    steps: 2
+    zeroOnlyOnEmpty: true
+  - type: Clothing
+    slots: [ suitStorage ]
+    quickEquip: false
+  - type: Item
+    size: Normal
+  - type: SichSmartAmmoMark
+  - type: SichBeltMagazine
+  - type: ContainerContainer
+    containers:
+      sich_belt_loader: !type:ContainerSlot
+  - type: ItemSlots
+    slots:
+      sich_belt_loader:
+        name: Машинка спорядження
+        ejectOnUse: true
+        whitelist:
+          components: [ SichBeltLoader ]
+
+- type: entity
+  parent: RMCBoxBulletsSmartGun
+  id: SichBoxSmartUranium
+  suffix: DO NOT MAP
+  categories: [ DoNotMap ]
+  name: коробка смарт-набоїв (зі збідненим ураном, 10×30 мм)
+  description: "Коробка смарт-набоїв калібру 10×30 мм зі збідненим ураном. Має лямку для носіння на спині."
+  components:
+  - type: SichSmartAmmoMark
+    kind: Uranium
+  - type: BulletBox
+    bulletType: SichBoxSmartUranium
+    cartridgeType: RMCCartridgeSmartGun10x30mmirradiated
+
+- type: entity
+  parent: RMCBoxBulletsSmartGun
+  id: SichBoxSmartAP
+  suffix: DO NOT MAP
+  categories: [ DoNotMap ]
+  name: коробка бронебійних смарт-набоїв (10×30 мм)
+  description: "Коробка бронебійних смарт-набоїв калібру 10×30 мм. Має лямку для носіння на спині."
+  components:
+  - type: SichSmartAmmoMark
+    kind: ArmorPiercing
+  - type: BulletBox
+    bulletType: SichBoxSmartAP
+    cartridgeType: SichCartridgeSmartAP
+
+- type: entity
+  parent: CMCartridgeSmartGun10x30mm
+  id: SichCartridgeSmartAP
+  suffix: DO NOT MAP
+  categories: [ DoNotMap ]
+  name: бронебійний смарт-набій (10×30 мм)
+  description: "Малий БОПС 10×30 мм розрахований на підвищене бронепробиття."
+  components:
+  - type: SichSmartAmmoMark
+    kind: ArmorPiercing
+  - type: CartridgeAmmo
+    proto: SichBulletSmartAP
+  - type: Tag
+    tags: [ SichBeltRound ]
+
+- type: entity
+  parent: CMBulletSmartGun10x30mm
+  id: SichBulletSmartAP
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Projectile
+    damage:
+      types:
+        Piercing: 29
+  - type: CMArmorPiercing
+    amount: 40
+
+- type: entity
+  parent: RMCBoxBulletsSmartGun
+  id: SichBoxSmartHE
+  suffix: DO NOT MAP
+  categories: [ DoNotMap ]
+  name: коробка бронебійно-фугасних смарт-набоїв (10×30 мм)
+  description: "Коробка бронебійно-фугасних смарт-набоїв калібру 10×30 мм. Має лямку для носіння на спині."
+  components:
+  - type: SichSmartAmmoMark
+    kind: Explosive
+  - type: BulletBox
+    bulletType: SichBoxSmartHE
+    cartridgeType: SichCartridgeSmartHE
+
+- type: entity
+  parent: CMCartridgeSmartGun10x30mm
+  id: SichCartridgeSmartHE
+  suffix: DO NOT MAP
+  categories: [ DoNotMap ]
+  name: бронебійно-фугасний смарт-набій (10×30 мм)
+  description: "Гібридний варіант APHE 10×30 мм з бронебійною та вибуховою частиною, може не взводитись об неброньовані цілі."
+  components:
+  - type: SichSmartAmmoMark
+    kind: Explosive
+  - type: CartridgeAmmo
+    proto: SichBulletSmartHE
+  - type: Tag
+    tags: [ SichBeltRound ]
+
+- type: entity
+  parent: CMBulletSmartGun10x30mm
+  id: SichBulletSmartHE
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Projectile
+    damage:
+      types:
+        Piercing: 36
+  - type: CMArmorPiercing
+    amount: 20
+    penetrationDamageMultiplier: 1.5
+
+- type: entity
+  parent: RMCBoxBulletsSmartGun
+  id: SichBoxSmartIncendiary
+  suffix: DO NOT MAP
+  categories: [ DoNotMap ]
+  name: коробка запальних смарт-набоїв (10×30 мм)
+  description: "Коробка запальних смарт-набоїв калібру 10×30 мм. Має лямку для носіння на спині."
+  components:
+  - type: SichSmartAmmoMark
+    kind: Incendiary
+  - type: BulletBox
+    bulletType: SichBoxSmartIncendiary
+    cartridgeType: SichCartridgeSmartIncendiary
+
+- type: entity
+  parent: CMCartridgeSmartGun10x30mm
+  id: SichCartridgeSmartIncendiary
+  suffix: DO NOT MAP
+  categories: [ DoNotMap ]
+  name: запальний смарт-набій (10×30 мм)
+  description: "Запальний 10×30 мм тип набоїв. Підпалює цілі."
+  components:
+  - type: SichSmartAmmoMark
+    kind: Incendiary
+  - type: CartridgeAmmo
+    proto: SichBulletSmartIncendiary
+  - type: Tag
+    tags: [ SichBeltRound ]
+
+- type: entity
+  parent: CMBulletSmartGun10x30mm
+  id: SichBulletSmartIncendiary
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Projectile
+    damage:
+      types:
+        Piercing: 25
+  - type: CMArmorPiercing
+    amount: 0
+  - type: IgniteOnProjectileHit
+    intensity: 12
+    duration: 4
+
+- type: entity
+  parent: RMCBoxBulletsSmartGun
+  id: SichBoxSmartExpanding
+  suffix: DO NOT MAP
+  categories: [ DoNotMap ]
+  name: коробка експансивних смарт-набоїв (10×30 мм)
+  description: "Коробка експансивних смарт-набоїв калібру 10×30 мм. Має лямку для носіння на спині."
+  components:
+  - type: SichSmartAmmoMark
+    kind: Expanding
+  - type: BulletBox
+    bulletType: SichBoxSmartExpanding
+    cartridgeType: SichCartridgeSmartExpanding
+
+- type: entity
+  parent: CMCartridgeSmartGun10x30mm
+  id: SichCartridgeSmartExpanding
+  suffix: DO NOT MAP
+  categories: [ DoNotMap ]
+  name: експансивний смарт-набій (10×30 мм)
+  description: "Розкриваючийся м'який набій 10×30 мм, використовує всю енергію кулі для передачі ксеноморфу, може сповільнювати наближаючись або прискорювати тікаючі цілі."
+  components:
+  - type: SichSmartAmmoMark
+    kind: Expanding
+  - type: CartridgeAmmo
+    proto: SichBulletSmartExpanding
+  - type: Tag
+    tags: [ SichBeltRound ]
+
+- type: entity
+  parent: CMBulletSmartGun10x30mm
+  id: SichBulletSmartExpanding
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Projectile
+    damage:
+      types:
+        Piercing: 28
+  - type: CMArmorPiercing
+    amount: 0
+  - type: SichExpandingRound
+
+- type: Tag
+  id: SichBeltRound
+
+- type: entity
+  parent: RMCCrateAmmo
+  id: SichCrateSmartBeltAmmo
+  suffix: DO NOT MAP
+  categories: [ DoNotMap ]
+  name: "ящик змішаних розсипчастих набоїв для Смартгану"
+  description: "Ящик із шістьма коробками смарт-набоїв калібру 10×30 мм. Містить звичайні, бронебійні, бронебійно-фугасні, запальні й експансивні набої, а також набої зі збідненим ураном."
+  components:
+  - type: StorageFill
+    contents:
+    - id: RMCBoxBulletsSmartGun
+    - id: SichBoxSmartUranium
+    - id: SichBoxSmartAP
+    - id: SichBoxSmartHE
+    - id: SichBoxSmartIncendiary
+    - id: SichBoxSmartExpanding

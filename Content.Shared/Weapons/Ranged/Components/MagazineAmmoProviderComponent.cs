@@ -15,6 +15,18 @@ public partial class MagazineAmmoProviderComponent : AmmoProviderComponent
     public SoundSpecifier? SoundAutoEject = new SoundPathSpecifier("/Audio/Weapons/Guns/EmptyAlarm/smg_empty_alarm.ogg");
 
     /// <summary>
+    /// Optional second magazine slot. When set, ammo is drawn from both magazines as evenly as possible.
+    /// </summary>
+    [ViewVariables(VVAccess.ReadWrite), DataField]
+    public string? SecondaryMagazineSlot;
+
+    /// <summary>
+    /// Fire-rate multiplier applied while both magazines contain ammunition.
+    /// </summary>
+    [ViewVariables(VVAccess.ReadWrite), DataField]
+    public float SecondaryMagazineFireRateMultiplier = 1f;
+
+    /// <summary>
     /// Should the magazine automatically eject when empty.
     /// </summary>
     [ViewVariables(VVAccess.ReadWrite), DataField("autoEject")]

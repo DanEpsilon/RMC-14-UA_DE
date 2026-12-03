@@ -1,0 +1,192 @@
+- type: entity
+  parent: [ RMCAllowSuitStorageClothingSmartgunner, RMCBaseArmorNoAccessory ]
+  id: SichArmorReinforcedSmartHarness
+  suffix: DO NOT MAP
+  categories: [ DoNotMap ]
+  name: "смарт-екзоскелет Proto-15-MTF"
+  description: "Броньований смарт-екзоскелет з кріпленням під смарт-озброєння. Має систему вбудованої реанімації та вприску реагентів. Міцно триматиме вас на ногах, та забезпечить найліпший допустимий технологічно захист. Обмежений для виконавчих корпоративних операторів Ве-Я та їх партнерів. Живиться від акумулятору."
+  components:
+  - type: Sprite
+    sprite: _Sich/Objects/Clothing/OuterClothing/Armor/reinforced_smart_harness.rsi
+    state: icon
+  - type: Item
+    sprite: _Sich/Objects/Clothing/OuterClothing/Armor/ml86ar_harness.rsi
+  - type: Clothing
+    sprite: _Sich/Objects/Clothing/OuterClothing/Armor/reinforced_smart_harness.rsi
+    equipDelay: 3
+  - type: CMArmor
+    melee: 38
+    bullet: 48
+    bio: 18
+    explosionArmor: 38
+  - type: CMHardArmor
+  - type: SmartGunArmor
+  - type: RMCMagneticArmor
+  - type: ClothingSpeedModifier
+    walkModifier: 0.4
+    sprintModifier: 0.4
+  - type: RMCWeaponDrawSlots
+    secondary: shotgun
+    tertiary: hammer
+  - type: SichHarnessEquipment
+  - type: UseDelay
+  - type: Defibrillator
+    wearerOnly: true
+    canDefibCrit: false
+    zapDamage: 0
+    zapHeal:
+      groups:
+        Airloss: -400
+    rmcZapHeal:
+    - Brute: -12
+    - Burn: -12
+    - Toxin: -12
+    - Genetic: -12
+    zapSound:
+      path: /Audio/_RMC14/Medical/defib_release.ogg
+    successSound:
+      path: /Audio/_RMC14/Medical/defib_success.ogg
+    failureSound:
+      path: /Audio/_RMC14/Medical/defib_failed.ogg
+  - type: SichPoweredHarness
+  - type: Appearance
+  - type: PowerCellSlot
+    cellSlotId: cell_slot
+    fitsInCharger: false
+  - type: PowerCellDraw
+    enabled: false
+    drawRate: 3.5
+    useRate: 66
+  - type: ContainerContainer
+    containers:
+      epi_tank: !type:ContainerSlot
+      shotgun: !type:ContainerSlot
+      hammer: !type:ContainerSlot
+      salvo_l1: !type:ContainerSlot
+      salvo_r1: !type:ContainerSlot
+      salvo_l2: !type:ContainerSlot
+      salvo_r2: !type:ContainerSlot
+      cell_slot: !type:ContainerSlot
+      pressurized_reagent_canister: !type:ContainerSlot
+  - type: ItemSlots
+    slots:
+      cell_slot:
+        name: power-cell-slot-component-slot-name-default
+        startingItem: RMCPowerCellHigh
+        whitelist:
+          tags: [ PowerCell ]
+      pressurized_reagent_canister:
+        name: sich-harness-canister
+        startingItem: RMCPressurizedCanister
+        whitelist:
+          tags: [ PressurizedCanister ]
+      epi_tank:
+        name: sich-harness-epi-tank
+        startingItem: SichHarnessEpinephrineTank
+        whitelist:
+          tags: [ RMCMiniTank ]
+      shotgun:
+        name: sich-harness-shotgun
+        whitelist:
+          tags: [ RMCWeaponShotgun ]
+      hammer:
+        name: sich-harness-hammer
+      salvo_l1:
+        name: sich-harness-salvo-l1
+        startingItem: RMC40MMGrenadeM74AGMS
+        whitelist:
+          tags: [ Grenade ]
+      salvo_r1:
+        name: sich-harness-salvo-r1
+        startingItem: RMC40MMGrenadeM74AGMS
+        whitelist:
+          tags: [ Grenade ]
+      salvo_l2:
+        name: sich-harness-salvo-l2
+        startingItem: RMC40MMGrenadeM74AGMS
+        whitelist:
+          tags: [ Grenade ]
+      salvo_r2:
+        name: sich-harness-salvo-r2
+        startingItem: RMC40MMGrenadeM74AGMS
+        whitelist:
+          tags: [ Grenade ]
+
+- type: entity
+  parent: CMMiniTank
+  id: SichHarnessEpinephrineTank
+  suffix: DO NOT MAP
+  categories: [ DoNotMap ]
+  name: смарт-резервуар МС-11 з епінефрином
+  components:
+  - type: SolutionContainerManager
+    solutions:
+      beaker:
+        maxVol: 180
+        reagents:
+        - ReagentId: CMEpinephrine
+          Quantity: 180
+
+- type: entity
+  parent: BaseAction
+  id: SichActionHarnessSalvo
+  name: Парний відстріл
+  description: "Випускає два заряди з екзоскелета. Один летить уперед ліворуч, другий — уперед праворуч відносно напрямку погляду носія."
+  components:
+  - type: Action
+    icon:
+      sprite: _RMC14/Objects/Weapons/Guns/Ammunition/Explosives/grenade_launcher.rsi
+      state: grenade_m74_airburst_s
+    useDelay: 1
+    itemIconStyle: NoItem
+  - type: InstantAction
+    event: !type:SichHarnessSalvoEvent
+
+- type: entity
+  parent: BaseBullet
+  id: SichHarnessSmokeProjectile
+  name: димовий заряд кріплення
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    sprite: _RMC14/Objects/Weapons/Guns/Ammunition/Explosives/grenade_launcher.rsi
+    layers:
+    - state: grenade_m74_airburst_s_active
+  - type: Projectile
+    deleteOnCollide: true
+    damage:
+      types:
+        Piercing: 0
+    soundHit:
+      path: /Audio/Effects/smoke.ogg
+  - type: ProjectileMaxRange
+    max: 2.8
+  - type: SpawnOnTerminate
+    spawn: RMCSmoke
+    spawnOffset: -0.25
+
+- type: entity
+  parent: SichHarnessSmokeProjectile
+  id: SichHarnessPhosphorusProjectile
+  name: фосфорна граната М30 у польоті
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    sprite: _RMC14/Objects/Weapons/Grenades/m40wpdp.rsi
+    layers:
+    - state: primed
+  - type: SpawnOnTerminate
+    spawn: RMCSmokePhosphorusWeak
+
+- type: entity
+  parent: SichHarnessPhosphorusProjectile
+  id: SichHarnessPhosphorusCompoundProjectile
+  name: граната М30 ХПП у польоті
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    sprite: _RMC14/Objects/Weapons/Grenades/ied.rsi
+    layers:
+    - state: primed
+  - type: SpawnOnTerminate
+    spawn: RMCSmokePhosphorus

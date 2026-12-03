@@ -8,23 +8,26 @@
   - type: Tag
     tags:
     - MRBulletBoxSmartGun
+  - type: SichSmartAmmoMark
   - type: Sprite
     layers:
     - state: rifle_box
       color: "#7b8246"
     - state: rifle_box_marking
+      map: [ "enum.SmartAmmoVisual.Mark" ]
       color: "#ffcb26"
     - state: rifle_box_generic
       color: "#ffcb26"
     - state: rifle_ammo_full_rounds_base
       map: [ "enum.BulletBoxLayers.Fill" ]
     - state: rifle_ammo_full_rounds_color
-      map: [ "enum.BulletBoxLayers2.Fill" ]
+      map: [ "enum.BulletBoxLayers2.Fill", "enum.SmartAmmoVisual.Tips" ]
       color: "#ffc000"
   - type: BulletBox # 6 магазинів
     max: 3000
     amount: 3000
     bulletType: RMCBoxBulletsSmartGun
+    cartridgeType: CMCartridgeSmartGun10x30mm
   - type: ClothingSpeedModifier
     walkModifier: 0.700
     sprintModifier: 0.700

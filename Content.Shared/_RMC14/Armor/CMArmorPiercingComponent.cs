@@ -8,4 +8,8 @@ public sealed partial class CMArmorPiercingComponent : Component
 {
     [DataField, AutoNetworkedField]
     public int Amount;
+
+    /// <summary>Multiplier for piercing damage when a bullet fully penetrates positive armor.</summary>
+    [DataField, AutoNetworkedField]
+    public float PenetrationDamageMultiplier = 1f;
 }

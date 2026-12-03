@@ -2,6 +2,7 @@
 using Content.Shared._RMC14.Armor;
 using Content.Shared._RMC14.Weapons.Common;
 using Content.Shared.Actions;
+using Content.Shared._Sich.SmartGun.TargetLock;
 using Content.Shared.Damage;
 using Content.Shared.Popups;
 using Content.Shared.Projectiles;
@@ -66,6 +67,9 @@ public sealed class GunToggleableAmmoSystem : EntitySystem
     private void OnUniqueAction(Entity<GunToggleableAmmoComponent> ent, ref UniqueActionEvent args)
     {
         if (args.Handled)
+            return;
+
+        if (HasComp<SichSmartGunTargetLockComponent>(ent))
             return;
 
         if (ToggleAmmo(ent, args.UserUid))

@@ -92,6 +92,7 @@ public abstract class SharedCMInventorySystem : EntitySystem
         SubscribeLocalEvent<CMItemSlotsComponent, EntRemovedFromContainerMessage>(OnSlotsEntRemovedFromContainer);
         SubscribeLocalEvent<CMItemSlotsComponent, InteractUsingEvent>(OnInteractUsing);
 
+        SubscribeLocalEvent<RMCWeaponDrawSlotsComponent, GetVerbsEvent<AlternativeVerb>>(OnDrawSlotsGetAltVerbs);
         SubscribeLocalEvent<CMHolsterComponent, GetVerbsEvent<AlternativeVerb>>(OnHolsterGetAltVerbs);
         SubscribeLocalEvent<CMHolsterComponent, AfterAutoHandleStateEvent>(OnHolsterComponentHandleState);
         SubscribeLocalEvent<CMHolsterComponent, EntInsertedIntoContainerMessage>(OnHolsterEntInsertedIntoContainer);
@@ -488,8 +489,48 @@ public abstract class SharedCMInventorySystem : EntitySystem
         return false;
     }
 
+    private void OnDrawSlotsGetAltVerbs(EntityUid armor, RMCWeaponDrawSlotsComponent slots, GetVerbsEvent<AlternativeVerb> args)
+    {
+        if (!args.CanAccess || !args.CanInteract || args.Hands == null ||
+            !_inventory.TryGetSlotEntity(args.User, "outerClothing", out var worn) || worn != armor)
+            return;
+
+        args.Verbs.Add(new AlternativeVerb
+        {
+            Text = Loc.GetString(args.Using == null ? "rmc-armor-draw-weapon" : "rmc-armor-stow-weapon"),
+            Priority = 10,
+            Act = () =>
+            {
+                if (!TryUseDrawSlot(args.User, armor, slots.Secondary) && !TryUseDrawSlot(args.User, armor, slots.Tertiary))
+                    _popup.PopupClient(Loc.GetString("rmc-armor-draw-unavailable"), armor, args.User);
+            },
+        });
+    }
+
+    private bool TryUseDrawSlot(EntityUid user, EntityUid armor, string slotId)
+    {
+        if (!_itemSlots.TryGetSlot(armor, slotId, out var slot))
+            return false;
+
+        if (_hands.TryGetActiveItem(user, out var held))
+            return _hands.CanDrop(user, held.Value) && _itemSlots.TryInsert(armor, slot, held.Value, user);
+
+        // A failed pickup (e.g. a heavy item) must leave the item in its mount.
+        if (slot.Item is not { } item || !_itemSlots.CanEject(armor, user, slot) || !_hands.TryPickup(user, item))
+            return false;
+
+        _audio.PlayPredicted(slot.EjectSound, armor, user);
+        return true;
+    }
+
     private void OnHolster(EntityUid user, int startIndex, CMHolsterChoose choose = CMHolsterChoose.First)
     {
+        if (startIndex is 1 or 2 &&
+            _inventory.TryGetSlotEntity(user, "outerClothing", out var armor) &&
+            TryComp<RMCWeaponDrawSlotsComponent>(armor, out var slots) &&
+            TryUseDrawSlot(user, armor.Value, startIndex == 1 ? slots.Secondary : slots.Tertiary))
+            return;
+
         if (_hands.TryGetActiveItem(user, out var active))
         {
             Holster(user, active.Value);

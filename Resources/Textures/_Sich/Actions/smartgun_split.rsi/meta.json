@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "size": {
+    "x": 32,
+    "y": 32
+  },
+  "license": "CC-BY-SA-3.0",
+  "copyright": "Action frame adapted from Roct’s Mriya harm/harmOff, originally tgstation (3d049e69fe71a0be2133005e65ea469135d648c8). Earlier Sich sketch included an AI-assisted trigger glyph. Final СВ and ПБ action artwork by DanEps.",
+  "states": [
+    {
+      "name": "combined"
+    },
+    {
+      "name": "split"
+    }
+  ]
+}

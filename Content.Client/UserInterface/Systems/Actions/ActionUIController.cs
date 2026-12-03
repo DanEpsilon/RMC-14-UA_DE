@@ -58,6 +58,8 @@ public sealed partial class ActionUIController : UIController, IOnStateChanged<G
 
     private ActionButtonContainer? _container;
     private readonly List<EntityUid?> _actions = new();
+    // Keep at most one previous occupant per hotkey while equipment actions are unavailable.
+    private readonly Dictionary<int, EntityUid> _vacatedSlots = new();
     private readonly DragDropHelper<ActionButton> _menuDragHelper;
     private readonly TextureRect _dragShadow;
     private ActionsWindow? _window;
@@ -276,10 +278,64 @@ public sealed partial class ActionUIController : UIController, IOnStateChanged<G
         if (_actions.Contains(action))
             return;
 
-        _actions.Add(action);
+        RestoreOrAppendAction(actionId);
         // RMC14
         RefreshVehicleHotbarOverride(forceUpdate: true);
         // RMC14
+    }
+
+    private void RestoreOrAppendAction(EntityUid id)
+    {
+        var slot = -1;
+        if (EntityManager.TryGetComponent<RememberActionSlotComponent>(id, out var remembered) &&
+            remembered.LastAssignment is { } assignment && assignment.Player == _playerManager.LocalEntity)
+        {
+            if (assignment.Slot < 0)
+                return; // The player had removed this button from their bar.
+
+            slot = assignment.Slot;
+        }
+
+        foreach (var (index, previous) in _vacatedSlots)
+        {
+            if (previous != id)
+                continue;
+
+            slot = index;
+            break;
+        }
+
+        if (slot < 0 || slot < _actions.Count && _actions[slot] != null)
+        {
+            slot = 0;
+            var provider = _actionsSystem?.GetAction(id)?.Comp.Container;
+            while ((slot < _actions.Count && _actions[slot] != null) || IsReservedSlot(slot, provider))
+                slot++;
+        }
+
+        while (_actions.Count <= slot)
+            _actions.Add(null);
+
+        _actions[slot] = id;
+        _vacatedSlots.Remove(slot);
+    }
+
+    private bool IsReservedSlot(int slot, EntityUid? incomingProvider)
+    {
+        if (!_vacatedSlots.TryGetValue(slot, out var previous) ||
+            _actionsSystem?.GetAction(previous, logError: false)?.Comp.Container is not { } provider ||
+            provider == _playerManager.LocalEntity)
+            return false;
+
+        // Sibling actions may return in any order. Keep their slots while their item is worn or in hand.
+        return provider == incomingProvider ||
+               EntityManager.TryGetComponent<TransformComponent>(provider, out var transform) &&
+               transform.ParentUid == _playerManager.LocalEntity;
+    }
+
+    private bool HasPinnedAction()
+    {
+        return _actions.Any(id => EntityManager.HasComponent<RememberActionSlotComponent>(id));
     }
 
     private void OnActionRemoved(EntityUid actionId)
@@ -298,7 +354,34 @@ public sealed partial class ActionUIController : UIController, IOnStateChanged<G
         _vehicleActions.RemoveAll(x => x == actionId);
         // RMC14
 
-        _actions.RemoveAll(x => x == actionId);
+        var index = _actions.IndexOf(actionId);
+        if (EntityManager.TryGetComponent<RememberActionSlotComponent>(actionId, out var remembered) &&
+            _playerManager.LocalEntity is { } player && (index >= 0 || remembered.LastAssignment == null))
+            remembered.LastAssignment = (player, index);
+
+        // The switch itself can be revoked before its siblings in the same equipment transfer.
+        var provider = _actionsSystem?.GetAction(actionId, logError: false)?.Comp.Container;
+        if (index >= 0 && !HasPinnedAction() &&
+            !(EntityManager.TryGetComponent<ActionsContainerComponent>(provider, out var container) &&
+              container.Container.ContainedEntities.Any(id => EntityManager.HasComponent<RememberActionSlotComponent>(id))))
+        {
+            _actions.RemoveAll(id => id == actionId);
+            _vacatedSlots.Clear();
+        }
+        else if (index >= 0)
+        {
+            for (var i = index; i < _actions.Count; i++)
+            {
+                if (_actions[i] == actionId)
+                {
+                    _actions[i] = null;
+                    _vacatedSlots[i] = actionId;
+                }
+            }
+        }
+
+        while (_actions.Count > 0 && _actions[^1] == null)
+            _actions.RemoveAt(_actions.Count - 1);
         // RMC14
         RefreshVehicleHotbarOverride(forceUpdate: true);
         // RMC14
@@ -479,8 +562,22 @@ public sealed partial class ActionUIController : UIController, IOnStateChanged<G
             button.ClearData();
             if (_container?.TryGetButtonIndex(button, out position) ?? false)
             {
-                if (actionList.Count > position && position >= 0)
-                    actionList.RemoveAt(position);
+                if (position >= 0 && position < actionList.Count)
+                {
+                    if (!_vehicleHotbarOverride && HasPinnedAction())
+                    {
+                        if (_playerManager.LocalEntity is { } player &&
+                            EntityManager.TryGetComponent<RememberActionSlotComponent>(actionList[position], out var pinned))
+                            pinned.LastAssignment = (player, -1);
+                        actionList[position] = null;
+                    }
+                    else
+                    {
+                        actionList.RemoveAt(position);
+                        if (!_vehicleHotbarOverride)
+                            _vacatedSlots.Clear();
+                    }
+                }
             }
         }
         else if (button.TryReplaceWith(actionId.Value, _actionsSystem) &&
@@ -495,6 +592,8 @@ public sealed partial class ActionUIController : UIController, IOnStateChanged<G
             {
                 actionList[position] = actionId;
             }
+            if (!_vehicleHotbarOverride)
+                _vacatedSlots.Remove(position);
         }
 
         if (updateSlots)
@@ -748,6 +847,7 @@ public sealed partial class ActionUIController : UIController, IOnStateChanged<G
     private void ClearActions()
     {
         _actions.Clear();
+        _vacatedSlots.Clear();
         // RMC14
         _vehicleActions.Clear();
         _vehicleHotbarOverride = false;
@@ -762,6 +862,7 @@ public sealed partial class ActionUIController : UIController, IOnStateChanged<G
             return;
 
         _actions.Clear();
+        _vacatedSlots.Clear();
         foreach (var assign in assignments)
         {
             // RMC14
@@ -841,6 +942,7 @@ public sealed partial class ActionUIController : UIController, IOnStateChanged<G
         actions.Sort(ActionComparer);
 
         _actions.Clear();
+        _vacatedSlots.Clear();
         foreach (var (action, _) in actions)
         {
             // RMC14

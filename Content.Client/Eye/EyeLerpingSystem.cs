@@ -127,11 +127,19 @@ public sealed class EyeLerpingSystem : EntitySystem
         if (!Resolve(uid, ref content, ref eye, false))
             return Vector2.One;
 
-        var diff = content.TargetZoom - eye.Zoom;
+        var target = content.TargetZoom;
+        if (uid == _playerManager.LocalEntity && (eye.Target == null || eye.Target == uid))
+        {
+            var ev = new GetLocalEyeZoomEvent(target);
+            RaiseLocalEvent(uid, ref ev);
+            target = ev.Zoom;
+        }
+
+        var diff = target - eye.Zoom;
 
         if (diff.LengthSquared() < 0.00001f)
         {
-            return content.TargetZoom;
+            return target;
         }
 
         var change = diff * Math.Min(8f * frameTime, 1);
@@ -219,3 +227,7 @@ public sealed class EyeLerpingSystem : EntitySystem
         }
     }
 }
+
+/// <summary>Allows local equipment to adjust the view before the camera interpolates it.</summary>
+[ByRefEvent]
+public record struct GetLocalEyeZoomEvent(Vector2 Zoom);

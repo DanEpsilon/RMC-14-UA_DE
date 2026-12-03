@@ -491,6 +491,7 @@
       - CMMagazineSmg
       - CMMagazineSniper
       - RMCMagazineSmartGun
+      - SichBeltDrum
       - RMCShellShotgun
       - Flare
   - type: FixedItemSizeStorage
@@ -498,6 +499,7 @@
     items:
       tags:
       - RMCMagazineSmartGun
+      - SichBeltDrum
   - type: ItemCamouflage
     camouflageVariations:
       Jungle: _RMC14/Objects/Clothing/Belt/smart_gun_operator/jungle-classic.rsi
@@ -542,12 +544,14 @@
       - CMMagazinePistol
       - RMCMagazineRevolver
       - RMCMagazineSmartGun
+      - SichBeltDrum
       - Flare
   - type: FixedItemSizeStorage
   - type: IgnoreContentsSize
     items:
       tags:
       - RMCMagazineSmartGun
+      - SichBeltDrum
   - type: LimitedStorage
     limits:
     - popup: rmc-storage-limit-one-gun
@@ -561,6 +565,7 @@
         - CMMagazinePistol
         - RMCMagazineRevolver
         - RMCMagazineSmartGun
+        - SichBeltDrum
   - type: CMHolster
     whitelist:
       tags:

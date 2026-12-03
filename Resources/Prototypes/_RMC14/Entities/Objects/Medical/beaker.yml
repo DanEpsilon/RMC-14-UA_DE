@@ -336,7 +336,7 @@
   parent: RMCSealedChemicalContainer
   id: RMCPressurizedCanister
   name: герметична каністра
-  description: Герметичний контейнер. Внутрішня частина підсумка для реагентів під тиском. Сумісний лише з відповідним підсумком або хімічними диспенсорами.
+  description: Герметичний контейнер. Внутрішня частина підсумка для реагентів під тиском. Сумісний із реагентним підсумком, посиленим смарткріпленням і хімічними диспенсорами.
   components:
   - type: Sprite
     sprite: _RMC14/Objects/Tanks/pressurized_reagent_container.rsi

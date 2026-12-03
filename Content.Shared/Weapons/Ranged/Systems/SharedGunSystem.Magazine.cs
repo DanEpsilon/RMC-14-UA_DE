@@ -1,8 +1,10 @@
 using Content.Shared._RMC14.CCVar;
+using Content.Shared.Actions;
 using Content.Shared.Examine;
 using Content.Shared.Interaction.Events;
 using Content.Shared.Verbs;
 using Content.Shared.Weapons.Ranged.Events;
+using Content.Shared.Weapons.Ranged.Components;
 using Robust.Shared.Containers;
 using Robust.Shared.Player;
 
@@ -14,6 +16,9 @@ public abstract partial class SharedGunSystem
 
     protected virtual void InitializeMagazine()
     {
+        SubscribeLocalEvent<AlternatingMagazineFeedComponent, GetItemActionsEvent>(OnGetSplitFeedAction);
+        SubscribeLocalEvent<AlternatingMagazineFeedComponent, ToggleSplitFeedEvent>(OnToggleSplitFeed);
+        SubscribeLocalEvent<MagazineAmmoProviderComponent, GunRefreshModifiersEvent>(OnMagazineRefreshModifiers);
         SubscribeLocalEvent<MagazineAmmoProviderComponent, MapInitEvent>(OnMagazineMapInit);
         SubscribeLocalEvent<MagazineAmmoProviderComponent, TakeAmmoEvent>(OnMagazineTakeAmmo);
         SubscribeLocalEvent<MagazineAmmoProviderComponent, GetAmmoCountEvent>(OnMagazineAmmoCount);
@@ -22,6 +27,25 @@ public abstract partial class SharedGunSystem
         SubscribeLocalEvent<MagazineAmmoProviderComponent, EntRemovedFromContainerMessage>(OnMagazineSlotChange);
         SubscribeLocalEvent<MagazineAmmoProviderComponent, UseInHandEvent>(OnMagazineUse);
         SubscribeLocalEvent<MagazineAmmoProviderComponent, ExaminedEvent>(OnMagazineExamine);
+    }
+
+    private void OnGetSplitFeedAction(Entity<AlternatingMagazineFeedComponent> ent, ref GetItemActionsEvent args)
+    {
+        if (ent.Comp.SplitActionId is not { } id)
+            return;
+        args.AddAction(ref ent.Comp.SplitAction, id);
+        Actions.SetToggled(ent.Comp.SplitAction, ent.Comp.Split);
+        Dirty(ent);
+    }
+
+    private void OnToggleSplitFeed(Entity<AlternatingMagazineFeedComponent> ent, ref ToggleSplitFeedEvent args)
+    {
+        if (args.Handled || Actions.GetAction(ent.Comp.SplitAction)?.Comp.AttachedEntity != args.Performer)
+            return;
+        ent.Comp.Split = !ent.Comp.Split;
+        Dirty(ent);
+        Actions.SetToggled(ent.Comp.SplitAction, ent.Comp.Split);
+        args.Handled = true;
     }
 
     private void OnMagazineMapInit(Entity<MagazineAmmoProviderComponent> ent, ref MapInitEvent args)
@@ -68,7 +92,7 @@ public abstract partial class SharedGunSystem
 
     protected virtual void OnMagazineSlotChange(EntityUid uid, MagazineAmmoProviderComponent component, ContainerModifiedMessage args)
     {
-        if (MagazineSlot != args.Container.ID)
+        if (MagazineSlot != args.Container.ID && component.SecondaryMagazineSlot != args.Container.ID)
             return;
 
         MagazineSlotChanged((uid, component));
@@ -77,6 +101,17 @@ public abstract partial class SharedGunSystem
     private void MagazineSlotChanged(Entity<MagazineAmmoProviderComponent> ent)
     {
         UpdateAmmoCount(ent);
+        if (ent.Comp.SecondaryMagazineSlot is { } secondary)
+        {
+            Appearance.SetData(ent, AmmoVisuals.SecondaryMagLoaded, GetMagazineEntity(ent, secondary) != null);
+            var ammo = new GetAmmoCountEvent();
+            OnMagazineAmmoCount(ent, ent.Comp, ref ammo);
+            TryComp<AppearanceComponent>(ent, out var dualAppearance);
+            UpdateMagazineAppearance(ent, dualAppearance, GetMagazineEntity(ent) != null, ammo.Count, ammo.Capacity);
+            if (TryComp<GunComponent>(ent, out var gun))
+                RefreshModifiers((ent.Owner, gun));
+            return;
+        }
         if (!TryComp<AppearanceComponent>(ent, out var appearance))
             return;
 
@@ -103,12 +138,19 @@ public abstract partial class SharedGunSystem
             capacity += ev.Capacity;
         }
 
+        if (component.SecondaryMagazineSlot is { } secondarySlot && GetMagazineEntity(uid, secondarySlot) is { } secondary)
+        {
+            var ev = MagazineAmmo(secondary);
+            count += ev.Count;
+            capacity += ev.Capacity;
+        }
+
         return (count, capacity);
     }
 
-    protected EntityUid? GetMagazineEntity(EntityUid uid)
+    protected EntityUid? GetMagazineEntity(EntityUid uid, string slotId = MagazineSlot)
     {
-        if (!Containers.TryGetContainer(uid, MagazineSlot, out var container) ||
+        if (!Containers.TryGetContainer(uid, slotId, out var container) ||
             container is not ContainerSlot slot)
         {
             return null;
@@ -121,16 +163,82 @@ public abstract partial class SharedGunSystem
     {
         var magEntity = GetMagazineEntity(uid);
 
-        if (magEntity == null)
-            return;
+        if (magEntity is { } primary)
+            RaiseLocalEvent(primary, ref args);
 
-        RaiseLocalEvent(magEntity.Value, ref args);
+        if (component.SecondaryMagazineSlot is { } slot && GetMagazineEntity(uid, slot) is { } secondary)
+        {
+            var ammo = MagazineAmmo(secondary);
+            args.Count += ammo.Count;
+            args.Capacity += ammo.Capacity;
+        }
+    }
+
+    private GetAmmoCountEvent MagazineAmmo(EntityUid? magazine)
+    {
+        var ammo = new GetAmmoCountEvent();
+        if (magazine is { } uid)
+            RaiseLocalEvent(uid, ref ammo);
+        return ammo;
+    }
+
+    private bool BothMagazinesHaveAmmo(EntityUid uid, MagazineAmmoProviderComponent provider)
+    {
+        return provider.SecondaryMagazineSlot is { } secondary &&
+               MagazineAmmo(GetMagazineEntity(uid)).Count > 0 &&
+               MagazineAmmo(GetMagazineEntity(uid, secondary)).Count > 0;
+    }
+
+    private void OnMagazineRefreshModifiers(Entity<MagazineAmmoProviderComponent> ent, ref GunRefreshModifiersEvent args)
+    {
+        if (ent.Comp.SecondaryMagazineFireRateMultiplier != 1f && BothMagazinesHaveAmmo(ent, ent.Comp))
+            args.FireRate *= ent.Comp.SecondaryMagazineFireRateMultiplier;
     }
 
     private void OnMagazineTakeAmmo(EntityUid uid, MagazineAmmoProviderComponent component, TakeAmmoEvent args)
     {
         var magEntity = GetMagazineEntity(uid);
         TryComp<AppearanceComponent>(uid, out var appearance);
+
+        if (component.SecondaryMagazineSlot is { } slot)
+        {
+            var secondary = GetMagazineEntity(uid, slot);
+            TryComp(uid, out AlternatingMagazineFeedComponent? alternating);
+            for (var i = 0; i < args.Shots; i++)
+            {
+                var primaryCount = MagazineAmmo(magEntity).Count;
+                var secondaryCount = MagazineAmmo(secondary).Count;
+                if (primaryCount == 0 && secondaryCount == 0)
+                    break;
+
+                var takeSecondary = secondaryCount > primaryCount;
+                if (alternating != null)
+                    takeSecondary = secondaryCount > 0 && (primaryCount == 0 || alternating.NextSecondary);
+                if (alternating is { Split: true } && args.Trigger != GunTrigger.Both)
+                {
+                    takeSecondary = args.Trigger == GunTrigger.Secondary;
+                    if ((takeSecondary ? secondaryCount : primaryCount) == 0)
+                        break;
+                }
+                var source = takeSecondary ? secondary : magEntity;
+                var before = args.Ammo.Count;
+                var shot = new TakeAmmoEvent(1, args.Ammo, args.Coordinates, args.User);
+                RaiseLocalEvent(source!.Value, shot);
+                args.Reason ??= shot.Reason;
+                if (alternating != null && args.Ammo.Count > before)
+                {
+                    alternating.NextSecondary = !takeSecondary;
+                    Dirty(uid, alternating);
+                }
+            }
+
+            if (magEntity != null)
+                TryAutoEject(uid, component, MagazineAmmo(magEntity).Count, args.User, MagazineSlot);
+            if (secondary != null)
+                TryAutoEject(uid, component, MagazineAmmo(secondary).Count, args.User, slot);
+            MagazineSlotChanged((uid, component));
+            return;
+        }
 
         if (magEntity == null)
         {
@@ -149,18 +257,21 @@ public abstract partial class SharedGunSystem
 
     private void FinaliseMagazineTakeAmmo(EntityUid uid, MagazineAmmoProviderComponent component, int count, int capacity, EntityUid? user, AppearanceComponent? appearance)
     {
-        // If no ammo then check for autoeject
+        var ejected = TryAutoEject(uid, component, count, user, MagazineSlot);
+        UpdateMagazineAppearance(uid, appearance, !ejected, count, capacity);
+    }
+
+    private bool TryAutoEject(EntityUid uid, MagazineAmmoProviderComponent component, int count, EntityUid? user, string slotId)
+    {
         var ejectMag = component.AutoEject && count == 0;
         if (ejectMag && TryComp(user, out ActorComponent? actor))
             ejectMag = _netConfig.GetClientCVar(actor.PlayerSession.Channel, RMCCVars.RMCAutoEjectMagazines);
 
-        if (ejectMag)
-        {
-            EjectMagazine(uid, component, user); //RMC14
-            Audio.PlayPredicted(component.SoundAutoEject, uid, user);
-        }
+        if (!ejectMag || !_slots.TryEject(uid, slotId, user, out _, excludeUserAudio: true))
+            return false;
 
-        UpdateMagazineAppearance(uid, appearance, !ejectMag, count, capacity);
+        Audio.PlayPredicted(component.SoundAutoEject, uid, user);
+        return true;
     }
 
     private void UpdateMagazineAppearance(EntityUid uid, MagazineAmmoProviderComponent component, EntityUid magEnt)
@@ -193,13 +304,4 @@ public abstract partial class SharedGunSystem
         Appearance.SetData(uid, AmmoVisuals.AmmoMax, capacity, appearance);
     }
 
-    private void EjectMagazine(EntityUid uid, MagazineAmmoProviderComponent component, EntityUid? user) //RMC14
-    {
-        var ent = GetMagazineEntity(uid);
-
-        if (ent == null)
-            return;
-
-        _slots.TryEject(uid, MagazineSlot, user, out var a, excludeUserAudio: true); //RMC14
-    }
 }

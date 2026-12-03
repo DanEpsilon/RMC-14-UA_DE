@@ -7,6 +7,10 @@ namespace Content.Shared._RMC14.CCVar;
 [CVarDefs]
 public sealed partial class RMCCVars : CVars
 {
+    /// <summary>Width of the M52 zoom band at each viewport edge, as a percentage (10 to 40).</summary>
+    public static readonly CVarDef<int> M52EdgeZoomPercent =
+        CVarDef.Create("sich.m52_edge_percent", 25, CVar.CLIENTONLY | CVar.ARCHIVE);
+
     public static readonly CVarDef<float> CMXenoDamageDealtMultiplier =
         CVarDef.Create("rmc.xeno_damage_dealt_multiplier", 1f, CVar.REPLICATED | CVar.SERVER);
 
