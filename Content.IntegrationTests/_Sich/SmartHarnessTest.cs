@@ -91,7 +91,7 @@ public sealed class SmartHarnessTest : InteractionTest
     }
 
     [Test]
-    public async Task EquippingHarnessTakesThreeSecondsAndMovementCancelsIt()
+    public async Task EquippingAndRemovingHarnessTakeThreeSecondsAndMovementCancelsBoth()
     {
         var harness = ToServer(await PlaceInHands("SichArmorReinforcedSmartHarness"));
         var inventory = SEntMan.System<InventorySystem>();
@@ -109,6 +109,20 @@ public sealed class SmartHarnessTest : InteractionTest
         Assert.That(HandSys.GetActiveItem(SPlayer), Is.EqualTo(harness));
         await RunSeconds(0.4f);
         Assert.That(inventory.TryGetSlotEntity(SPlayer, slot, out var worn) && worn == harness);
+
+        await Client.WaitPost(() => CEntMan.RaisePredictiveEvent(new UseSlotNetworkMessage(slot)));
+        await RunSeconds(0.5f);
+        await Move(DirectionFlag.West, 0.6f);
+        await RunSeconds(3);
+        Assert.That(inventory.TryGetSlotEntity(SPlayer, slot, out worn) && worn == harness);
+        Assert.That(HandSys.GetActiveItem(SPlayer), Is.Null);
+
+        await Client.WaitPost(() => CEntMan.RaisePredictiveEvent(new UseSlotNetworkMessage(slot)));
+        await RunSeconds(2.8f);
+        Assert.That(inventory.TryGetSlotEntity(SPlayer, slot, out worn) && worn == harness);
+        await RunSeconds(0.4f);
+        Assert.That(inventory.TryGetSlotEntity(SPlayer, slot, out _), Is.False);
+        Assert.That(HandSys.GetActiveItem(SPlayer), Is.EqualTo(harness));
     }
 
     [Test]

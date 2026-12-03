@@ -14,6 +14,7 @@
   - type: Clothing
     sprite: _Sich/Objects/Clothing/OuterClothing/Armor/reinforced_smart_harness.rsi
     equipDelay: 3
+    unequipDelay: 3
   - type: CMArmor
     melee: 38
     bullet: 48
