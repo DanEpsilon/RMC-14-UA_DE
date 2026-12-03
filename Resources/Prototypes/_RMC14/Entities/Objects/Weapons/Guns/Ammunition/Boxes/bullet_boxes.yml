@@ -269,6 +269,8 @@
   - type: BulletBox
     bulletType: RMCBoxBulletsSmartGun
     cartridgeType: CMCartridgeSmartGun10x30mm
+    amount: 3000
+    max: 3000
 
 - type: entity
   parent: RMCBoxBulletsSmartGun
