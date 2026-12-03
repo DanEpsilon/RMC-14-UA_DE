@@ -13,12 +13,16 @@ public sealed class SmartGunOpticsTest
     [TestCase(500, 99, 0)]
     [TestCase(1000, 400, 0)]
     [TestCase(500, 700, 0)]
-    [TestCase(250, 400, 0)]
-    [TestCase(125, 400, 1.5)]
-    [TestCase(874, 400, 1.5)]
-    [TestCase(500, 175, 1.5)]
-    [TestCase(500, 624, 1.5)]
-    [TestCase(125, 175, 1.5)]
+    [TestCase(300, 400, 0)]
+    [TestCase(200, 400, 1.5)]
+    [TestCase(799, 400, 1.5)]
+    [TestCase(500, 220, 1.5)]
+    [TestCase(500, 579, 1.5)]
+    [TestCase(200, 220, 1.5)]
+    [TestCase(100, 400, 3)]
+    [TestCase(899, 400, 3)]
+    [TestCase(500, 160, 3)]
+    [TestCase(500, 639, 3)]
     [TestCase(0, 400, 3)]
     [TestCase(999, 400, 3)]
     [TestCase(500, 100, 3)]
@@ -32,11 +36,11 @@ public sealed class SmartGunOpticsTest
     public void CrossingTheOldThresholdDoesNotSkipAimDistances()
     {
         var previous = 0f;
-        for (var x = 250; x >= 0; x--)
+        for (var x = 300; x >= 0; x--)
         {
             var tiles = ExtraTiles(x, 400);
             Assert.That(tiles, Is.GreaterThanOrEqualTo(previous));
-            Assert.That(tiles - previous, Is.LessThan(0.02f));
+            Assert.That(tiles - previous, Is.LessThan(0.023f));
             previous = tiles;
         }
     }
@@ -45,10 +49,10 @@ public sealed class SmartGunOpticsTest
     public void WiderBandStartsSoonerAndKeepsTheSameMaximum()
     {
         Assert.That(ExtraTiles(200, 400, 10), Is.Zero);
-        Assert.That(ExtraTiles(200, 400, 40), Is.EqualTo(1.5f).Within(0.0001));
+        Assert.That(ExtraTiles(260, 400, 40), Is.EqualTo(1.5f).Within(0.0001));
         Assert.That(ExtraTiles(0, 400, 10), Is.EqualTo(ExtraTiles(0, 400, 40)));
-        Assert.That(ExtraTiles(100, 400, 0), Is.EqualTo(ExtraTiles(100, 400, 10)));
-        Assert.That(ExtraTiles(100, 400, 100), Is.EqualTo(ExtraTiles(100, 400, 40)));
+        Assert.That(ExtraTiles(140, 400, 0), Is.EqualTo(ExtraTiles(140, 400, 10)).Within(0.0001));
+        Assert.That(ExtraTiles(260, 400, 100), Is.EqualTo(ExtraTiles(260, 400, 40)).Within(0.0001));
     }
 
     private static float ExtraTiles(int x, int y, int band = 25)

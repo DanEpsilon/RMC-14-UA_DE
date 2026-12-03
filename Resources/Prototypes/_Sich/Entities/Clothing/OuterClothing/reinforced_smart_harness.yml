@@ -167,6 +167,17 @@
 
 - type: entity
   parent: SichHarnessSmokeProjectile
+  id: SichHarnessM40SmokeProjectile
+  name: димова граната М40 ДПП у польоті
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    sprite: _RMC14/Objects/Weapons/Grenades/m40smoke.rsi
+    layers:
+    - state: primed
+
+- type: entity
+  parent: SichHarnessSmokeProjectile
   id: SichHarnessPhosphorusProjectile
   name: фосфорна граната М30 у польоті
   categories: [ HideSpawnMenu ]

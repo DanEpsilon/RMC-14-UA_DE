@@ -60,8 +60,11 @@ public sealed class SichSmartGunOpticsClientSystem : EntitySystem
         // Measure from the last visible pixel on each side so opposite edges reach the same zoom.
         var horizontalDistance = MathF.Min(pointer.X - visible.Left, visible.Right - 1 - pointer.X) / visible.Width;
         var verticalDistance = MathF.Min(pointer.Y - visible.Top, visible.Bottom - 1 - pointer.Y) / visible.Height;
-        var band = Math.Clamp(edgePercent, 10, 40) / 100f;
-        var depth = Math.Clamp(1f - MathF.Min(horizontalDistance, verticalDistance) / band, 0f, 1f);
+        // Reach full zoom before the HUD at the edges of the viewport.
+        const float hudInset = 0.10f;
+        var band = (1f - 2f * hudInset) * Math.Clamp(edgePercent, 10, 40) / 100f;
+        var distance = MathF.Min(horizontalDistance, verticalDistance) - hudInset;
+        var depth = Math.Clamp(1f - distance / band, 0f, 1f);
         var strength = depth * depth * (3f - 2f * depth);
 
         var visibleTiles = baseZoom.Y * viewportHeight / EyeManager.PixelsPerMeter * visible.Height / drawBox.Height;

@@ -306,7 +306,15 @@ public sealed class SmartHarnessTest : InteractionTest
             Assert.That(SEntMan.GetComponent<ActionsComponent>(SPlayer).Actions, Does.Contain(equipment.SalvoAction));
             Transform.SetWorldRotation(SPlayer, Direction.North.ToAngle());
             if (wall)
+            {
                 SEntMan.SpawnEntity("WallSolid", MapData.GridCoords.Offset(new Vector2(1.5f, 1.5f)));
+                foreach (var port in new[] { "salvo_l1", "salvo_r1", "salvo_l2", "salvo_r2" })
+                {
+                    Assert.That(slots.TryEject(harness, port, null, out _));
+                    var smoke = SEntMan.SpawnEntity("CMGrenadeSmoke", MapData.GridCoords);
+                    Assert.That(slots.TryInsert(harness, port, smoke, null), Is.True, port);
+                }
+            }
         });
 
         await RunTicks(8);

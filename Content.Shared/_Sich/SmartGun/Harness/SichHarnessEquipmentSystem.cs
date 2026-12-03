@@ -33,6 +33,7 @@ public sealed class SichHarnessEquipmentSystem : EntitySystem
     public static string? SalvoProjectile(string? round) => round switch
     {
         "RMC40MMGrenadeM74AGMS" => "SichHarnessSmokeProjectile",
+        "CMGrenadeSmoke" => "SichHarnessM40SmokeProjectile",
         "RMCGrenadeWhitePhosphorus" => "SichHarnessPhosphorusProjectile",
         "RMCGrenadeWhitePhosphorusCompound" => "SichHarnessPhosphorusCompoundProjectile",
         _ => null,
